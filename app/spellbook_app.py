@@ -55,6 +55,32 @@ def download_tool(name):
                        mime="application/zip", key=f"zip_{name}")
 
 
+CITATIONS = yaml.safe_load((ROOT / "data" / "citations.yaml").read_text(encoding="utf-8"))
+
+
+def cite_box(key, title="If you use this tool, please cite"):
+    """Pink, highly visible box with the papers to cite (from data/citations.yaml) + a copy box."""
+    groups = CITATIONS[key] if isinstance(key, str) else key
+    html = []
+    refs = []
+    for g, items in groups.items():
+        if len(groups) > 1:
+            html.append(f"<div style='margin-top:0.3rem'><i>{g}</i></div>")
+        for r in items:
+            refs.append(r)
+            txt, doi = (r.rsplit(" https://doi.org/", 1) + [None])[:2]
+            link = f" <a href='https://doi.org/{doi}' target='_blank'>doi:{doi}</a>" if doi else ""
+            warn = " <b>(not yet published: reference to come)</b>" if "to come" in r else ""
+            html.append(f"<li>{txt.replace(' Full reference to come.', '')}{link}{warn}</li>")
+    st.markdown(
+        "<div style='background:#fde7f0;border:2px solid #e91e63;border-radius:8px;padding:0.8rem 1rem;margin:0.4rem 0 0.8rem'>"
+        f"<div style='color:#c2185b;font-weight:700;margin-bottom:0.3rem'>📌 {title}</div><ul style='margin:0'>"
+        + "".join(h if h.startswith("<li>") else "</ul>" + h + "<ul style='margin:0'>" for h in html)
+        + "</ul></div>", unsafe_allow_html=True)
+    with st.expander("Copy the references"):
+        copy_box("\n".join(refs))
+
+
 def cantera():
     try:
         import cantera as ct
@@ -91,6 +117,10 @@ def page_home():
     st.divider()
     st.markdown("Use the menu on the left. Every result computed here can be downloaded. "
                 "If you use a tool in a publication, cite the paper given on its page.")
+    labels = {"t100_4dx": "t100_4dx (T100 model)", "flame_tool": "flame_tool", "kinsch_validation": "Mechanism validation",
+              "amr": "AMR strategy (book, chapter AMR)", "modified_cycles": "Modified cycles: humidification, EGR (book)"}
+    allrefs = {labels.get(k, k): sum(v.values(), []) for k, v in CITATIONS.items()}
+    cite_box(allrefs, "Using the Spellbook tools or methods in a publication? Please cite")
 
 
 def copy_box(text, lang=None):
@@ -180,9 +210,8 @@ def page_t100():
     st.title("t100_4dx — hybrid 0D/1D model of the T100 combustor")
     st.markdown("Chemical reactor network of the Turbec T100 combustor + 1D premixed flame from the premix zone: "
                 "zone temperatures, emissions (wet, dry, 15 % O₂), $S_L$, $\\delta_L$, flashback number $Pa$. "
-                "Please cite the two papers below if you use it.")
-    copy_box("Pappa et al., ASME Turbo Expo, GT2023-103904 (2023).\n"
-             "Pappa et al., Int. J. Hydrogen Energy 111 (2025) 264-277.")
+                "")
+    cite_box("t100_4dx")
     download_tool("t100_4dx")
     with st.form("t100"):
         c1, c2, c3 = st.columns(3)
@@ -251,6 +280,7 @@ def page_flame():
     st.markdown("Freely propagating premixed flame: $S_L$, thermal thickness, adiabatic temperature, profiles. "
                 "For lean H₂ instability studies ($Ze$, $Pe$, $Le_{eff}$, dispersion relation, DNS design) "
                 "download **flame_tool**.")
+    cite_box("flame_tool", "If you use flame_tool, please cite")
     c0 = st.columns(2)
     with c0[0]:
         download_tool("flame_tool")
@@ -371,6 +401,7 @@ def page_kinsch():
     st.title("Kinetic mechanism validation")
     st.markdown("H₂/air laminar flame speeds of all mechanisms against experiments, with error metrics and ranking. "
                 "Add your own data in `data/exp_h2_flame_speed.csv`.")
+    cite_box("kinsch_validation")
     download_tool("kinsch_validation")
     ex = ROOT / "tools" / "kinsch_validation" / "examples"
     c1, c2 = st.columns([3, 2])

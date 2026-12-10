@@ -2,6 +2,12 @@
 
 **Author:** Dr. Ir. Alessio Pappa (UMONS) · **Version:** 1.0 · **Licence:** MIT
 
+> [!IMPORTANT]
+> **If you use this tool, please cite:**
+> - A. Pappa et al., 2D_TDI_GT paper (thermo-diffusive instabilities of lean H2 flames at gas-turbine conditions), Int. J. Hydrogen Energy, under revision. ⚠ *Not yet published: full reference to come.*
+> - A. Pappa et al., OptiH2T100 paper, not yet published. ⚠ *Not yet published: full reference to come.*
+> - A. Pappa et al., EGRH2T100 paper, not yet published. ⚠ *Not yet published: full reference to come.*
+
 Compares the mechanisms in `schemes/` with the laminar flame speed measurements in
 `data/exp_h2_flame_speed.csv` (free 1D Cantera flames, multicomponent transport + Soret), computes
 error metrics and plots the figures.
@@ -36,5 +42,6 @@ Orange: the best mechanism (lowest equally weighted MAPE). Black: GRI-Mech 3.0, 
 Light grey: the other mechanisms, giving the envelope. Hollow symbols: measurements, one shape per source.
 
 ## Cite
+First the paper(s) in the box at the top of this page, then:
 Cite the Spellbook, the mechanism authors (see `schemes/README.md`) and the experimental sources
 (Dong 2010, Verhelst 2005, Dayma, Lamoureux 2003).

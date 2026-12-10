@@ -1,4 +1,4 @@
-# SPELLBOOK — *On how to become a wizard in numerical combustion*
+# SPELLBOOK — *How to become a wizard in numerical combustion*
 
 **Alessio Pappa** — University of Mons (UMONS)
 
@@ -8,6 +8,9 @@ A grimoire in two tools for the researchers who take over in numerical combustio
 - 🌐 **The website** (`site/`): MkDocs Material, published automatically on GitHub Pages at every `push`.
 - 🧰 **The toolbox app** (`app/`): an interactive Streamlit page that runs the tools (T100 model, 1D flames, diagnostics)
   and offers every resource for download. Double-click `Spellbook.command` (macOS/Linux) or `Spellbook.bat` (Windows), see [`app/README.md`](app/README.md).
+
+> [!IMPORTANT]
+> **Using the tools or methods of the Spellbook? Please cite the corresponding papers: see [Cite](#cite).**
 
 ## Layout
 | Folder | Content |
@@ -35,6 +38,19 @@ cd site && mkdocs serve          # http://127.0.0.1:8000
 - No password, login or personal cluster path (`<user>`, `<project>`, `<cluster>`).
 
 ## Cite
+> [!IMPORTANT]
+> **Using the tools or methods? Please cite the corresponding papers.**
+> - `t100_4dx`: GT2023-103904 ([doi](https://doi.org/10.1115/GT2023-103904)) for the experimental validation;
+>   Int. J. Hydrogen Energy 111 (2025) 264–277 ([doi](https://doi.org/10.1016/j.ijhydene.2025.02.231)) and
+>   Appl. Energy Combust. Sci. 26 (2026) 100482 ([doi](https://doi.org/10.1016/j.jaecs.2026.100482)) for its updates and use.
+> - `flame_tool`: the 2D_TDI_GT paper (Int. J. Hydrogen Energy, under revision; reference to come).
+> - `kinsch_validation`: the 2D_TDI_GT, OptiH2T100 and EGRH2T100 papers (not yet published; references to come).
+> - AMR strategy: Energy 301 (2024) 131550 ([doi](https://doi.org/10.1016/j.energy.2024.131550)).
+> - Impact of the modified cycles (humidification, EGR) on combustion: Energy 248 (2022) 123446 ([doi](https://doi.org/10.1016/j.energy.2022.123446)).
+>
+> Full references in each tool's README and in [`data/citations.yaml`](data/citations.yaml).
+
+And the Spellbook itself:
 > A. Pappa, *Spellbook: on how to become a wizard in numerical combustion*, UMONS, 2026.
 
 Text CC BY 4.0, code MIT. See `LICENSE`.

@@ -16,3 +16,11 @@
 .sb-hero .kicker { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
 .sb-hero h1 { color: #fff !important; font-size: 2.4rem; line-height: 1.15; margin: .4rem 0 1rem; }
 .sb-hero p { max-width: 38rem; opacity: .9; }
+
+/* "cite" admonition: pink box for the references users of the tools must cite */
+:root { --cite-pink: #e91e63; }
+.md-typeset .admonition.cite, .md-typeset details.cite { border-color: var(--cite-pink); }
+.md-typeset .cite > .admonition-title, .md-typeset .cite > summary { background-color: rgba(233, 30, 99, .1); }
+.md-typeset .cite > .admonition-title::before, .md-typeset .cite > summary::before {
+  background-color: var(--cite-pink);
+  -webkit-mask-image: var(--md-admonition-icon--quote); mask-image: var(--md-admonition-icon--quote); }

@@ -2,6 +2,14 @@
 
 **Author:** Dr. Ir. Alessio Pappa (UMONS) · **Version:** mkV · **Licence:** MIT
 
+> [!IMPORTANT]
+> **If you use this tool, please cite:**
+> *Experimental validation:*
+> - A. Pappa, L. Bricteux, W. De Paepe, Fast prediction of combustor stability limits in humidified micro Gas Turbines using hybrid 0D/1D model, ASME Turbo Expo 2023, GT2023-103904. [doi:10.1115/GT2023-103904](https://doi.org/10.1115/GT2023-103904)
+> *Updates, improvements and use of the tool:*
+> - A. Pappa, L. Bricteux, W. De Paepe, A strategy based on hybrid 0D Chemical Reactor Networks and 1D Flame predictions for flashback prevention in an original H2 fueled micro Gas Turbine combustor without any redesign, Int. J. Hydrogen Energy 111 (2025) 264-277. [doi:10.1016/j.ijhydene.2025.02.231](https://doi.org/10.1016/j.ijhydene.2025.02.231)
+> - A. Pappa, L. Bricteux, W. De Paepe, Flashback prevention in a hydrogen-fueled original micro gas turbine without any combustor redesign: Large-Eddy Simulation verification of a strategy based on 0D/1D predictions, Applications in Energy and Combustion Science 26 (2026) 100482. [doi:10.1016/j.jaecs.2026.100482](https://doi.org/10.1016/j.jaecs.2026.100482)
+
 A 0D chemical reactor network (CRN) of the T100 combustor coupled with a 1D premixed flame computed
 from the state of the premixing zone. In a few tens of seconds it predicts zone temperatures, emissions
 (wet, dry and @15 % O₂), laminar flame speed and thickness, Lewis number and the **Pappa number**
@@ -31,5 +39,7 @@ mkI → mkV: see the script header (air-split fix, conservative wall heat transf
 main zone, Cantera 3 compatibility).
 
 ## Cite
+See the box at the top of this page. Full list:
 - A. Pappa, L. Bricteux, W. De Paepe, *Fast prediction of combustor stability limits in humidified micro Gas Turbines using hybrid 0D/1D model*, ASME Turbo Expo 2023, GT2023-103904. [doi:10.1115/GT2023-103904](https://doi.org/10.1115/GT2023-103904)
 - A. Pappa, L. Bricteux, W. De Paepe, *A strategy based on hybrid 0D Chemical Reactor Networks and 1D Flame predictions for flashback prevention in an original H2 fueled micro Gas Turbine combustor without any redesign*, Int. J. Hydrogen Energy 111 (2025) 264–277. [doi:10.1016/j.ijhydene.2025.02.231](https://doi.org/10.1016/j.ijhydene.2025.02.231)
+- A. Pappa, L. Bricteux, W. De Paepe, Flashback prevention in a hydrogen-fueled original micro gas turbine without any combustor redesign: Large-Eddy Simulation verification of a strategy based on 0D/1D predictions, Applications in Energy and Combustion Science 26 (2026) 100482. [doi:10.1016/j.jaecs.2026.100482](https://doi.org/10.1016/j.jaecs.2026.100482)

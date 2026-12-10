@@ -3,6 +3,10 @@
 **Author:** Dr. Ir. Alessio Pappa (UMONS) · **Version:** 3.0 · **Licence:** MIT
 **Validated** against Howarth & Aspden (2022) and Rieth et al. (2023): run with `--benchmark`.
 
+> [!IMPORTANT]
+> **If you use this tool, please cite:**
+> - A. Pappa et al., 2D_TDI_GT paper (thermo-diffusive instabilities of lean H2 flames at gas-turbine conditions), Int. J. Hydrogen Energy, under revision. ⚠ *Not yet published: full reference to come.*
+
 For each case (REF, HT, HP, GT, or any new one):
 1. **mesh-converged** laminar 1D flame (automatic refinement loop, criterion on $S_L$):
    $S_L$, $\delta_L$, $\tau_L$, $T_{ad}$, $\sigma$, $\nu$, $D_{th}$, Pr, Le;
@@ -26,6 +30,7 @@ own DNS results). 1D flames are cached in `resultats_flame_tool/`: changing only
 A converged flame takes a few minutes (REF + HT ≈ 7 min on a laptop).
 
 ## Cite
+First the paper(s) in the box at the top of this page, then:
 Cite the Spellbook and the works whose definitions are used:
 - T. L. Howarth, A. J. Aspden, Combust. Flame 237 (2022) 111805;
 - M. Rieth, A. Gruber, J. H. Chen, Combust. Flame 250 (2023) 112514;
