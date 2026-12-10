@@ -968,6 +968,70 @@ def page_kinsch():
                            icon=":material/download:", key="idt_dl")
 
 
+# ---- Claude note
+CLAUDE_NOTE = ROOT / "AI" / "SPELLBOOK_for_Claude.md"
+SKILL_HEAD = ("---\nname: spellbook-combustion\ndescription: Context, reference values, tools and rules of the "
+              "Spellbook for numerical combustion (YALES2 LES, Cantera, T100 micro gas turbine, hydrogen, TDI). "
+              "Use for any question on combustion simulations, flames, kinetic mechanisms or the Spellbook tools.\n"
+              "---\n\n")
+
+
+def page_claude():
+    header("Claude note", "Give your Claude the context of the Spellbook: conventions, orders of magnitude, tools, "
+           "rules and references to cite.", eyebrow="Spellbook · AI assistant")
+    if not CLAUDE_NOTE.exists():
+        st.error("AI/SPELLBOOK_for_Claude.md not found in this copy of the repository.", icon=":material/error:")
+        return
+    note = CLAUDE_NOTE.read_text(encoding="utf-8")
+    st.markdown("Claude is not retrained by you: it reads this note as **context** at the start of every "
+                "conversation. Choose where to put it, depending on how you use Claude.")
+    how = st.segmented_control("Where", ["Claude Project", "Skill", "Claude Code", "One conversation"],
+                               default="Claude Project", key="cl_how", label_visibility="collapsed") \
+        or "Claude Project"
+    with st.container(border=True):
+        if how == "Claude Project":
+            card_title("Recommended: a Claude Project shared by the team")
+            st.markdown("1. On claude.ai, create a **Project** (for example *Numerical combustion*).\n"
+                        "2. Paste the note below into the project **instructions**.\n"
+                        "3. Add the **Spellbook PDF** (and your own papers) to the project **knowledge**.\n"
+                        "4. Every conversation of the project then starts with this context. "
+                        "Share the project with your colleagues so that everyone uses the same rules.")
+            c1, c2 = st.columns(2)
+            with c1:
+                st.download_button("Download the note (.md)", note, file_name="SPELLBOOK_for_Claude.md",
+                                   icon=":material/download:", key="cl_md")
+            with c2:
+                download_file(BOOK, "The book for the knowledge (PDF)", key="cl_book", mime="application/pdf")
+        elif how == "Skill":
+            card_title("A skill, available in all your conversations")
+            st.markdown("1. Download the skill (zip with a `SKILL.md`).\n"
+                        "2. On claude.ai: **Plugins › Add › Upload plugin** (older interface: **Customize › Skills › + › "
+                        "Upload a skill**), then select the zip.\n"
+                        "3. Claude loads it by itself when the question is about combustion or the Spellbook tools.")
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+                z.writestr("spellbook-combustion/SKILL.md", SKILL_HEAD + note)
+            st.download_button("Download the skill (.zip)", buf.getvalue(), file_name="spellbook-combustion.zip",
+                               mime="application/zip", icon=":material/download:", key="cl_skill")
+        elif how == "Claude Code":
+            card_title("Claude Code, in your simulation folder")
+            st.markdown("Save the note as `CLAUDE.md` at the root of your case or scripts folder (or append it to "
+                        "an existing one). Claude Code reads it at every session in that folder.")
+            st.download_button("Download CLAUDE.md", note, file_name="CLAUDE.md", icon=":material/download:",
+                               key="cl_cc")
+            copy_box("curl -L -o CLAUDE.md https://raw.githubusercontent.com/AlessioPappa-PLASMA/spellbook/main/"
+                     "AI/SPELLBOOK_for_Claude.md", "bash")
+        else:
+            card_title("A single conversation")
+            st.markdown("Copy the note (button at the top right of the box below) and paste it as your first "
+                        "message, followed by your question.")
+    st.markdown("<div class='sb-card-title' style='margin-top:1rem'>The note</div>", unsafe_allow_html=True)
+    st.caption("Use the copy button at the top right of the box. Adapt it to your own project: it is meant to grow.")
+    copy_box(note, "markdown")
+    st.caption("Never put passwords, cluster credentials or confidential solver sources in a note given to an AI "
+               "assistant.")
+
+
 # ------------------------------------------------------------------ navigation
 PAGES = {
     "home": st.Page(page_home, title="Home", icon=":material/home:", default=True),
@@ -978,10 +1042,11 @@ PAGES = {
                          url_path="flame-tool"),
     "flame": st.Page(page_flame, title="1D flame", icon=":material/show_chart:", url_path="flame"),
     "diag": st.Page(page_diagnostics, title="Diagnostics", icon=":material/calculate:", url_path="diagnostics"),
+    "claude": st.Page(page_claude, title="Claude note", icon=":material/smart_toy:", url_path="claude"),
     "about": st.Page(page_about, title="About", icon=":material/info:", url_path="about"),
     "kinsch": st.Page(page_kinsch, title="Mechanism validation", icon=":material/fact_check:", url_path="validation"),
 }
-nav = st.navigation({"Spellbook": [PAGES["home"], PAGES["reference"], PAGES["schemes"], PAGES["about"]],
+nav = st.navigation({"Spellbook": [PAGES["home"], PAGES["reference"], PAGES["schemes"], PAGES["claude"], PAGES["about"]],
                      "Tools": [PAGES["t100"], PAGES["flametool"], PAGES["flame"], PAGES["diag"], PAGES["kinsch"]]})
 with st.sidebar:
     download_file(BOOK, "The book (PDF)", key="side_book", mime="application/pdf")
