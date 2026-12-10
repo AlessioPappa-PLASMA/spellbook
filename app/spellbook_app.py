@@ -313,6 +313,17 @@ def page_about():
            "settings that silently change behaviour, and the small commands that save an hour a day. It is written "
            "for the PhD students, master students and post-docs who will carry the torch.", eyebrow="Spellbook")
     with st.container(border=True):
+        a, b = st.columns([4, 1], gap="large", vertical_alignment="center")
+        with a:
+            card_title("Online resources")
+            st.markdown("Every script, kinetic mechanism, data sheet and test case quoted in the Spellbook is available "
+                        "on the online Spellbook platform, together with how to cite it:")
+            st.markdown(f"[{REPO_URL.replace('https://', '')}]({REPO_URL})")
+            download_file(BOOK, "Download the book (PDF)", mime="application/pdf", key="about_book")
+        qr = ROOT / "app" / "assets" / "qr_repo.png"
+        if qr.exists():
+            b.image(str(qr), width=130)
+    with st.container(border=True):
         card_title("Research context and funding")
         st.markdown(
             "This work was carried out at the University of Mons (UMONS), Faculty of Engineering (FPMs), in the "
