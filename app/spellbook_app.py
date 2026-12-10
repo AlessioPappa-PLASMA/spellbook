@@ -112,7 +112,7 @@ def header(title, lead=None, eyebrow=None):
     st.title(title)
     if lead:
         st.markdown(f"<div class='sb-lead'>{lead}</div>", unsafe_allow_html=True)
-    st.markdown("<div class='sb-byline'>By <b>Dr. Ir. Alessio Pappa</b> · University of Mons (UMONS)</div>",
+    st.markdown("<div class='sb-byline'>By <b>Alessio Pappa</b></div>",
                 unsafe_allow_html=True)
 
 
@@ -303,6 +303,38 @@ def page_home():
     st.write("")
     cite_box(["t100_4dx", "flame_tool", "kinsch_validation", "amr", "modified_cycles"],
              "Using the Spellbook tools or methods in a publication? Please cite")
+    st.page_link(PAGES["about"], label="About the Spellbook: research context and funding",
+                 icon=":material/info:")
+
+
+def page_about():
+    header("About", "The Spellbook gathers what was learned during about ten years of numerical combustion: the "
+           "equations one ends up knowing by heart, the orders of magnitude one always checks twice, the solver "
+           "settings that silently change behaviour, and the small commands that save an hour a day. It is written "
+           "for the PhD students, master students and post-docs who will carry the torch.", eyebrow="Spellbook")
+    with st.container(border=True):
+        card_title("Research context and funding")
+        st.markdown(
+            "This work was carried out at the University of Mons (UMONS), Faculty of Engineering (FPMs), in the "
+            "Thermal Engineering and Combustion Unit, within the UMONS Micro gAs turbine Research Centre (UMARC).\n\n"
+            "Alessio Pappa acknowledges, as Postdoctoral Researcher, the support of the Fonds de la Recherche "
+            "Scientifique de Belgique (F.R.S.-FNRS) [CR 40024661].\n\n"
+            "The simulations behind the Spellbook benefited from computational resources made available on Lucia, "
+            "the Tier-1 supercomputer of the Walloon Region, infrastructure funded by the Walloon Region under the "
+            "grant agreement n° 1910247, and on the facilities of the Consortium des Équipements de Calcul Intensif "
+            "(CECI), funded by the F.R.S.-FNRS under convention 2.5020.11.")
+        st.write("")
+        logos = ROOT / "app" / "assets" / "logos"
+        cols = st.columns([1.2, 1.1, 1.0, 1.1, 0.7], gap="large", vertical_alignment="center")
+        for col, name in zip(cols, ["umons", "fpms", "thermal_combustion", "umarc", "fnrs"]):
+            f = logos / f"{name}.png"
+            if f.exists():
+                col.image(str(f), width="stretch")
+        st.write("")
+    st.write("")
+    cite_box(["t100_4dx", "flame_tool", "kinsch_validation", "amr", "modified_cycles"],
+             "Using the Spellbook tools or methods in a publication? Please cite")
+    st.caption("Text CC BY 4.0, code MIT.")
 
 
 def _match(q, *fields):
@@ -811,11 +843,12 @@ PAGES = {
                          url_path="flame-tool"),
     "flame": st.Page(page_flame, title="1D flame", icon=":material/show_chart:", url_path="flame"),
     "diag": st.Page(page_diagnostics, title="Diagnostics", icon=":material/calculate:", url_path="diagnostics"),
+    "about": st.Page(page_about, title="About", icon=":material/info:", url_path="about"),
     "kinsch": st.Page(page_kinsch, title="Mechanism validation", icon=":material/fact_check:", url_path="validation"),
 }
-nav = st.navigation({"Spellbook": [PAGES["home"], PAGES["reference"], PAGES["schemes"]],
+nav = st.navigation({"Spellbook": [PAGES["home"], PAGES["reference"], PAGES["schemes"], PAGES["about"]],
                      "Tools": [PAGES["t100"], PAGES["flametool"], PAGES["flame"], PAGES["diag"], PAGES["kinsch"]]})
 with st.sidebar:
     download_file(BOOK, "The book (PDF)", key="side_book", mime="application/pdf")
-    st.caption("Alessio Pappa · UMONS · MIT licence")
+    st.caption("Alessio Pappa · MIT licence")
 nav.run()
