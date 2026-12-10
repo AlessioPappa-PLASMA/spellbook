@@ -687,11 +687,11 @@ def plot_dispersion(flames, disps):
     t = np.asarray(ax.yaxis.get_major_locator().tick_values(ymin, ymax))
     ax.set_ylim(min(0.0, ymin), t[t >= ymax - 1e-12][0] if (t >= ymax - 1e-12).any() else ymax)
     if ap:
-        ap.frame(ax, x=r'$k\,\delta_L$', y=r'$\omega\,\tau_L$')
+        ap.frame(ax, x=r'$k\,\delta_L$ [-]', y=r'$\omega\,\tau_L$ [-]')
         ap.label_lines(ax)
         ap.save(fig, os.path.join(OUT_DIR, 'dispersion'))
     else:
-        ax.set_xlabel(r'$k\,\delta_L$'); ax.set_ylabel(r'$\omega\,\tau_L$'); ax.legend(frameon=False)
+        ax.set_xlabel(r'$k\,\delta_L$ [-]'); ax.set_ylabel(r'$\omega\,\tau_L$ [-]'); ax.legend(frameon=False)
         fig.savefig(os.path.join(OUT_DIR, 'dispersion.pdf'))
     plt.show()
 

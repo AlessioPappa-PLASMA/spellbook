@@ -227,7 +227,7 @@ def plot_sl_comparison(exp, mechs, ranking, reference='GRI-Mech 3.0'):
                 color=INK, fontsize=fs)
         if ap:
             ap.ticks(ax, x=[0.3, 0.5, 0.7, 1.0], y=[0, 100, 200], xlabels=['0.3', '0.5', '0.7', '1'])
-        _frame(ax, r'$\phi$', r'$S_L$ [cm/s]' if k == 0 else None)
+        _frame(ax, r'$\phi$ [-]', r'$S_L$ [cm/s]' if k == 0 else None)
         if k > 0:
             ax.spines['left'].set_visible(False); ax.tick_params(left=False)
         if k == n - 1 and ap:
@@ -277,7 +277,7 @@ def plot_target(tgt):
     fig, ax = plt.subplots(figsize=((ap.WIDTH['paper_1col'] if ap else 3.5), 2.4))
     ax.fill_between(piv.index, piv.min(axis=1), piv.max(axis=1), color=GRIS_CLAIR, alpha=0.7, lw=0)
     ax.plot(piv.index, piv.median(axis=1), color=INDIGO, label='median of mechanisms')
-    _frame(ax, r'$\phi$', r'$S_L$ [cm/s]')
+    _frame(ax, r'$\phi$ [-]', r'$S_L$ [cm/s]')
     ax.set_title(rf'H$_2$/air, {TARGET_T:.0f} K, {TARGET_P_BAR:g} bar', loc='left',
                  fontsize=plt.rcParams['font.size'], color=INK)
     if ap:

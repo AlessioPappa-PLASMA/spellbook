@@ -18,16 +18,17 @@ def tt(s: str) -> str:
 
 def dimensionless():
     rows = yaml.safe_load((DATA / "dimensionless.yaml").read_text())
-    tex = [r"\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.52\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}@{}}",
-           r"\toprule \textbf{Number} & \textbf{Definition} {\small\color{apgris}(and useful values)} & \textbf{Meaning}\\ \midrule \endhead",
+    tex = [r"{\renewcommand{\arraystretch}{1.3}",
+           r"\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}@{}}",
+           r"\toprule \textbf{Number} & \textbf{Definition} & \textbf{Meaning and useful values}\\ \midrule \endhead",
            r"\bottomrule \endfoot"]
     md = ["# Dimensionless numbers", "", "| Number | Definition | Meaning | Useful values |", "|---|---|---|---|"]
     for r in rows:
-        vals = (rf"\par\vspace{{3pt}}{{\small\color{{apgris}}{r['typical']}}}" if r['typical'] else "")
-        tex.append(rf"\textbf{{{r['name']}}} & $\displaystyle {r['definition']}${vals} & {r['meaning']}\\")
-        tex.append(r"\addlinespace[8pt]")
+        vals = (rf"\newline{{\small\color{{apgris}}{r['typical']}}}" if r['typical'] else "")
+        tex.append(rf"\textbf{{{r['name']}}} & $\displaystyle {r['definition']}$ & {r['meaning'][0].upper() + r['meaning'][1:]}.{vals}\\")
+        tex.append(r"\addlinespace[6pt]")
         md.append(f"| **{r['name']}** | ${r['definition']}$ | {r['meaning']} | {r['typical']} |")
-    tex.append(r"\end{longtable}")
+    tex += [r"\end{longtable}}"]
     (TEX / "dimensionless.tex").write_text("\n".join(tex))
     (MD / "dimensionless.md").write_text("\n".join(md) + "\n")
 
