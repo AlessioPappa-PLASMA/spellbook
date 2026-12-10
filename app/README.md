@@ -5,13 +5,15 @@ A Streamlit app that gathers the Spellbook in one interactive page:
 - **Home**: download the book (PDF), the whole repository and the simulation log template.
 - **Quick reference**: dimensionless numbers, orders of magnitude and command-line cheat sheets, with search.
 - **Kinetic mechanisms**: catalogue, download one or all mechanisms, inspect them with Cantera.
-- **T100 combustor**: runs `tools/t100_4dx` with your inputs (pressure, temperatures, flows, power, H₂ content, steam,
-  mechanism) and shows the reactor network and the data card; results downloadable as a zip.
-- **1D flame**: Cantera freely propagating flame (S_L, δ_L, T_ad, σ) with downloadable profiles.
+- **T100 combustor**: runs `tools/t100_4dx` with your inputs (fuel blend, pressure, temperatures, flows, power, steam and CO₂
+  dilution, mechanism, transport, Soret) and shows the reactor network and the data card; results downloadable as a zip.
+- **flame_tool**: lean H₂ flames, Ze, Pe, Le_eff, Le_c, dispersion relation and 2D DNS design (fast or converged).
+- **1D flame**: Cantera freely propagating flame of any fuel blend (S_L, δ_L, T_ad, σ) with downloadable profiles.
 - **Diagnostics**: emission corrections, equivalence ratio, regime diagram (built on `tools/diagnostics`).
 - **Mechanism validation**: results of `tools/kinsch_validation`.
 
-Every tool page has a download button for the tool itself.
+Every tool page explains what the tool does and why it is useful, shows the papers to cite, and has a download
+button for the tool itself. Inputs are checked against the selected mechanism (missing species are reported).
 
 ## Use it online (nothing to install)
 Open the link of the hosted app (Streamlit Community Cloud). If the app was idle for a while, click

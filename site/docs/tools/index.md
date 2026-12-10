@@ -14,6 +14,43 @@
 | [Diagnostics](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/diagnostics) | balances, emissions (dry, 15 % O₂, EI), flame ($S_c$, $A/A_0$, $I_0$, $L_f$), turbulence ($Q$, $Ka$, Pope, $Da_{sgs}$, $y^+$, swirl), stability, cost | Spellbook | ready |
 | 2D test case + AMR | generic YALES2 chamber | — | to be built |
 
+## What each tool is for
+
+### T100_4DX
+**What it does.** Represents the T100 combustor by a network of ideal reactors (pilot, premix, main flame, burnout, dilution) built on its real layout and volumes, with wall heat exchange, and computes a 1D premixed flame from the premix state.
+
+**Why it is useful.** Gives in about 40 s what a LES gives in weeks: zone temperatures, CO and NOx, flame speed and the Pappa number that flags flashback in the premixing channel. Ideal to screen fuels (H₂ blends), steam or CO₂ dilution and operating points before any CFD.
+
+**What you get.** Temperatures of every zone, emissions (wet, dry, 15 % O₂), S_L, δ_L, Le, Pa, reactor-network schematic and data card.
+
+### flame_tool
+**What it does.** Computes mesh-converged 1D lean H₂/air flames and derives every quantity that controls thermo-diffusive instabilities: Zeldovich number (argon substitution), Péclet number, effective and critical Lewis numbers, and the linear dispersion relation.
+
+**Why it is useful.** Tells you before running a DNS whether a lean H₂ flame will develop cellular instabilities, how strong and at which wavelength, and sizes the 2D DNS (domain, cells, turbulence forcing). Validated against Howarth & Aspden (2022) and Rieth et al. (2023).
+
+**What you get.** S_L, δ_L, σ, T_ad, Ze, Pe, Le_eff, Le_c, the dispersion relation ω(k), DNS domain and forcing design.
+
+### 1D flame (toolbox app)
+**What it does.** Solves a freely propagating 1D premixed flame with Cantera for any fuel blend (H₂, CH₄, NH₃, C₃H₈, CO) and any mechanism of the Spellbook.
+
+**Why it is useful.** The quickest way to get the reference scales of a simulation (flame speed, thickness, adiabatic temperature, expansion ratio) and to check that a mechanism behaves for your conditions.
+
+**What you get.** S_L, δ_L, T_ad, σ and the full profiles (csv).
+
+### Diagnostics
+**What it does.** Small calculators built on tools/diagnostics, the Python library of all post-processing diagnostics used in the T100 and TDI studies (balances, emissions, flame, turbulence, stability, cost).
+
+**Why it is useful.** Avoids the classic mistakes when comparing with experiments or regulations: wet vs dry emissions, correction to 15 % O₂, ppm vs mg/Nm³, equivalence ratio from flows, position in the regime diagram.
+
+**What you get.** Corrected emissions, φ and excess air, Ka, Da, Re_t and the combustion regime.
+
+### Mechanism validation
+**What it does.** Computes the H₂/air laminar flame speed of every mechanism of the Spellbook and compares it with experiments (Dong, Verhelst, Dayma, Lamoureux), with error metrics and a ranking.
+
+**Why it is useful.** The mechanism drives the predicted flame speed, flashback and emissions. This tool makes its choice objective and reproducible, and shows where each mechanism fails.
+
+**What you get.** S_L comparison and ranking figures, NRMSE / MAPE / χ² table.
+
 ## Mechanism validation: example
 ![S_L comparison](../assets/SL_comparison.png)
 ![Ranking](../assets/SL_ranking.png)

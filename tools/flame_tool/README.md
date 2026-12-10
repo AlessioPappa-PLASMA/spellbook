@@ -19,6 +19,11 @@ For each case (REF, HT, HP, GT, or any new one):
 
 ![Dispersion relation](examples/dispersion.png)
 
+## What it does and why it is useful
+- **What it does.** Computes mesh-converged 1D lean H₂/air flames and derives every quantity that controls thermo-diffusive instabilities: Zeldovich number (argon substitution), Péclet number, effective and critical Lewis numbers, and the linear dispersion relation.
+- **Why it is useful.** Tells you before running a DNS whether a lean H₂ flame will develop cellular instabilities, how strong and at which wavelength, and sizes the 2D DNS (domain, cells, turbulence forcing). Validated against Howarth & Aspden (2022) and Rieth et al. (2023).
+- **What you get.** S_L, δ_L, σ, T_ad, Ze, Pe, Le_eff, Le_c, the dispersion relation ω(k), DNS domain and forcing design.
+
 ## Run
 ```bash
 python flame_tool.py                 # all cases in CASES_TO_RUN

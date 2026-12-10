@@ -15,6 +15,11 @@ error metrics and plots the figures.
 ![Comparison](examples/SL_comparison.png)
 ![Ranking](examples/SL_ranking.png)
 
+## What it does and why it is useful
+- **What it does.** Computes the H₂/air laminar flame speed of every mechanism of the Spellbook and compares it with experiments (Dong, Verhelst, Dayma, Lamoureux), with error metrics and a ranking.
+- **Why it is useful.** The mechanism drives the predicted flame speed, flashback and emissions. This tool makes its choice objective and reproducible, and shows where each mechanism fails.
+- **What you get.** S_L comparison and ranking figures, NRMSE / MAPE / χ² table.
+
 ## Run
 ```bash
 python kinsch_validation.py              # computes what is missing (cache in data/), then plots

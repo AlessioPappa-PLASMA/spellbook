@@ -15,6 +15,11 @@ from the state of the premixing zone. In a few tens of seconds it predicts zone 
 (wet, dry and @15 % O₂), laminar flame speed and thickness, Lewis number and the **Pappa number**
 (flashback criterion in the premixing channel).
 
+## What it does and why it is useful
+- **What it does.** Represents the T100 combustor by a network of ideal reactors (pilot, premix, main flame, burnout, dilution) built on its real layout and volumes, with wall heat exchange, and computes a 1D premixed flame from the premix state.
+- **Why it is useful.** Gives in about 40 s what a LES gives in weeks: zone temperatures, CO and NOx, flame speed and the Pappa number that flags flashback in the premixing channel. Ideal to screen fuels (H₂ blends), steam or CO₂ dilution and operating points before any CFD.
+- **What you get.** Temperatures of every zone, emissions (wet, dry, 15 % O₂), S_L, δ_L, Le, Pa, reactor-network schematic and data card.
+
 ## Run
 ```bash
 conda activate cantera-env        # Cantera ≥ 2.5 (tested with 3.2)

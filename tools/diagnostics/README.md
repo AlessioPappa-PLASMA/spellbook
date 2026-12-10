@@ -25,3 +25,9 @@ Ka = dg.karlovitz(u_prime, l_t, S_L, delta)
 | Cost | `reduced_computational_time`, `cpu_hours` |
 
 Requires numpy (and matplotlib for `flame_area_2d`). Author: Alessio Pappa (UMONS). Licence: MIT.
+
+## What it does and why it is useful
+- **What it does.** Small calculators built on tools/diagnostics, the Python library of all post-processing diagnostics used in the T100 and TDI studies (balances, emissions, flame, turbulence, stability, cost).
+- **Why it is useful.** Avoids the classic mistakes when comparing with experiments or regulations: wet vs dry emissions, correction to 15 % O₂, ppm vs mg/Nm³, equivalence ratio from flows, position in the regime diagram.
+- **What you get.** Corrected emissions, φ and excess air, Ka, Da, Re_t and the combustion regime.
+

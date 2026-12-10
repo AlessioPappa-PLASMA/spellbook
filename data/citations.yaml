@@ -1,21 +1,44 @@
-# References that users of each tool / method MUST cite (single source for the app; mirrored in READMEs and book)
+# Papers that users of each tool / method must cite.
+# Single source for the toolbox app (mirrored by hand in the READMEs, the site and the book).
+# Fields: role (why it is cited), short (one line), full (complete reference), doi (optional), status (optional).
 t100_4dx:
-  Experimental validation:
-  - A. Pappa, L. Bricteux, W. De Paepe, Fast prediction of combustor stability limits in humidified micro Gas Turbines using hybrid 0D/1D model, ASME Turbo Expo 2023, GT2023-103904. https://doi.org/10.1115/GT2023-103904
-  Updates, improvements and use of the tool:
-  - A. Pappa, L. Bricteux, W. De Paepe, A strategy based on hybrid 0D Chemical Reactor Networks and 1D Flame predictions for flashback prevention in an original H2 fueled micro Gas Turbine combustor without any redesign, Int. J. Hydrogen Energy 111 (2025) 264-277. https://doi.org/10.1016/j.ijhydene.2025.02.231
-  - 'A. Pappa, L. Bricteux, W. De Paepe, Flashback prevention in a hydrogen-fueled original micro gas turbine without any combustor redesign: Large-Eddy Simulation verification of a strategy based on 0D/1D predictions, Applications in Energy and Combustion Science 26 (2026) 100482. https://doi.org/10.1016/j.jaecs.2026.100482'
+  - role: Experimental validation
+    short: Pappa, Bricteux, De Paepe — ASME Turbo Expo 2023, GT2023-103904
+    full: "A. Pappa, L. Bricteux, W. De Paepe, Fast prediction of combustor stability limits in humidified micro Gas Turbines using hybrid 0D/1D model, ASME Turbo Expo 2023, GT2023-103904."
+    doi: 10.1115/GT2023-103904
+  - role: Updates and use of the tool
+    short: Pappa, Bricteux, De Paepe — Int. J. Hydrogen Energy 111 (2025) 264–277
+    full: "A. Pappa, L. Bricteux, W. De Paepe, A strategy based on hybrid 0D Chemical Reactor Networks and 1D Flame predictions for flashback prevention in an original H2 fueled micro Gas Turbine combustor without any redesign, Int. J. Hydrogen Energy 111 (2025) 264-277."
+    doi: 10.1016/j.ijhydene.2025.02.231
+  - role: Updates and use of the tool
+    short: Pappa, Bricteux, De Paepe — Appl. Energy Combust. Sci. 26 (2026) 100482
+    full: "A. Pappa, L. Bricteux, W. De Paepe, Flashback prevention in a hydrogen-fueled original micro gas turbine without any combustor redesign: Large-Eddy Simulation verification of a strategy based on 0D/1D predictions, Applications in Energy and Combustion Science 26 (2026) 100482."
+    doi: 10.1016/j.jaecs.2026.100482
 flame_tool:
-  Tool:
-  - A. Pappa et al., 2D_TDI_GT paper (thermo-diffusive instabilities of lean H2 flames at gas-turbine conditions), Int. J. Hydrogen Energy, under revision. Full reference to come.
+  - role: Tool
+    short: Pappa et al. — 2D_TDI_GT paper, Int. J. Hydrogen Energy (under revision)
+    full: "A. Pappa et al., 2D_TDI_GT paper (thermo-diffusive instabilities of lean H2 flames at gas-turbine conditions), Int. J. Hydrogen Energy, under revision."
+    status: not yet published, full reference to come
 kinsch_validation:
-  Tool:
-  - A. Pappa et al., 2D_TDI_GT paper (thermo-diffusive instabilities of lean H2 flames at gas-turbine conditions), Int. J. Hydrogen Energy, under revision. Full reference to come.
-  - A. Pappa et al., OptiH2T100 paper, not yet published. Full reference to come.
-  - A. Pappa et al., EGRH2T100 paper, not yet published. Full reference to come.
+  - role: Tool
+    short: Pappa et al. — 2D_TDI_GT paper, Int. J. Hydrogen Energy (under revision)
+    full: "A. Pappa et al., 2D_TDI_GT paper (thermo-diffusive instabilities of lean H2 flames at gas-turbine conditions), Int. J. Hydrogen Energy, under revision."
+    status: not yet published, full reference to come
+  - role: Tool
+    short: Pappa et al. — OptiH2T100 paper
+    full: "A. Pappa et al., OptiH2T100 paper."
+    status: not yet published, full reference to come
+  - role: Tool
+    short: Pappa et al. — EGRH2T100 paper
+    full: "A. Pappa et al., EGRH2T100 paper."
+    status: not yet published, full reference to come
 amr:
-  AMR strategy:
-  - A. Pappa, A. Verhaeghe, P. Bénard, W. De Paepe, L. Bricteux, Adaptive mesh refinement towards optimized mesh generation for large eddy simulation of turbulent combustion in a typical micro gas turbine combustor, Energy 301 (2024) 131550. https://doi.org/10.1016/j.energy.2024.131550
+  - role: AMR strategy
+    short: Pappa, Verhaeghe, Bénard, De Paepe, Bricteux — Energy 301 (2024) 131550
+    full: "A. Pappa, A. Verhaeghe, P. Bénard, W. De Paepe, L. Bricteux, Adaptive mesh refinement towards optimized mesh generation for large eddy simulation of turbulent combustion in a typical micro gas turbine combustor, Energy 301 (2024) 131550."
+    doi: 10.1016/j.energy.2024.131550
 modified_cycles:
-  Impact of the modified cycles on combustion:
-  - A. Pappa, M. Cordier, P. Bénard, L. Bricteux, W. De Paepe, How do water and CO2 impact the stability and emissions of the combustion in a micro gas turbine? A Large Eddy Simulations comparison, Energy 248 (2022) 123446. https://doi.org/10.1016/j.energy.2022.123446
+  - role: Impact of the modified cycles (humidification, EGR) on combustion
+    short: Pappa, Cordier, Bénard, Bricteux, De Paepe — Energy 248 (2022) 123446
+    full: "A. Pappa, M. Cordier, P. Bénard, L. Bricteux, W. De Paepe, How do water and CO2 impact the stability and emissions of the combustion in a micro gas turbine? A Large Eddy Simulations comparison, Energy 248 (2022) 123446."
+    doi: 10.1016/j.energy.2022.123446
