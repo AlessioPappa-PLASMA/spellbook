@@ -30,3 +30,4 @@ book/spellbook.pdf
 
 # book LaTeX sources stay private: only the PDF is shared (site/docs/spellbook.pdf)
 book/
+.venv/

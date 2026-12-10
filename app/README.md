@@ -13,13 +13,26 @@ A Streamlit app that gathers the Spellbook in one interactive page:
 
 Every tool page has a download button for the tool itself.
 
-## Run it on your computer
+## Use it online (nothing to install)
+Open the link of the hosted app (Streamlit Community Cloud). If the app was idle for a while, click
+*"Yes, get this app back up"* and wait about a minute.
+
+## Run it on your computer (double-click)
+1. Download the repository (green **Code** button on GitHub → *Download ZIP*) and unzip it.
+2. Double-click **`Spellbook.command`** (macOS / Linux) or **`Spellbook.bat`** (Windows).
+   - macOS, first time: right-click → *Open* → *Open* (the file is not signed by Apple).
+   - The first run installs everything in a local `.venv` folder (a few minutes, only once). Python ≥ 3.10 is needed
+     ([python.org](https://www.python.org/downloads/)).
+3. The toolbox opens in your browser (http://localhost:8501). Close the terminal window to stop it.
+
+## Run it from a terminal
 ```bash
-conda activate cantera-env            # or any Python >= 3.10 with Cantera 3
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r app/requirements.txt
 streamlit run app/spellbook_app.py    # opens http://localhost:8501
 ```
 
-## Put it online (once the repository is public)
-On [Streamlit Community Cloud](https://streamlit.io/cloud): *New app* → repository `AlessioPappa-PLASMA/spellbook`,
-branch `main`, file `app/spellbook_app.py`. Free, rebuilt at every push.
+## Host it online (maintainer)
+On [Streamlit Community Cloud](https://share.streamlit.io) (free, sign in with GitHub): *Create app* → repository
+`AlessioPappa-PLASMA/spellbook`, branch `main`, file `app/spellbook_app.py`. It is rebuilt at every push.
+A public repository gives a public app; from a private repository the app is private and shared by e-mail invitation.
