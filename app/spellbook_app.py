@@ -93,21 +93,60 @@ def page_home():
                 "If you use a tool in a publication, cite the paper given on its page.")
 
 
+def copy_box(text, lang=None):
+    """Read-only block with Streamlit's copy-to-clipboard button (top right, on hover)."""
+    st.code(text, language=lang, wrap_lines=True)
+
+
+def _match(q, *fields):
+    return not q or any(q.lower() in str(f).lower() for f in fields)
+
+
 def page_reference():
     st.title("Quick reference")
+    st.caption("Every formula and command has a copy button (top right of its box, on hover): "
+               "formulas are copied as LaTeX, commands as plain text.")
     q = st.text_input("Search", placeholder="e.g. Karlovitz, slurm, flame thickness")
     tabs = st.tabs(["Dimensionless numbers", "Orders of magnitude", "Command line"])
-    files = ["dimensionless.md", "magnitudes.md", "commands.md"]
-    for tab, f in zip(tabs, files):
-        with tab:
-            text = (ROOT / "site" / "docs" / "cheatsheets" / f).read_text(encoding="utf-8")
-            if q:
-                keep = [l for l in text.splitlines() if l.startswith(("|---", "| Number", "| Quantity", "| Command", "#"))
-                        or q.lower() in l.lower()]
-                text = "\n".join(keep)
-            st.markdown(text)
-            download_file(ROOT / "data" / {"dimensionless.md": "dimensionless.yaml", "magnitudes.md": "orders_of_magnitude.yaml",
-                                           "commands.md": "commands.yaml"}[f], key=f"dl_{f}")
+    data = ROOT / "data"
+    with tabs[0]:
+        nums = yaml.safe_load((data / "dimensionless.yaml").read_text(encoding="utf-8"))
+        for n in nums:
+            if not _match(q, n.get("name"), n.get("symbol"), n.get("meaning"), n.get("typical")):
+                continue
+            with st.container(border=True):
+                a, b = st.columns([2, 3])
+                a.markdown(f"**{n['name'][0].upper() + n['name'][1:]}** — {n.get('meaning', '')}")
+                if n.get("typical"):
+                    a.markdown(n["typical"])
+                b.latex(n["definition"])
+                with b:
+                    copy_box(n["definition"], "latex")
+        download_file(data / "dimensionless.yaml", key="dl_dimensionless")
+    with tabs[1]:
+        doms = yaml.safe_load((data / "orders_of_magnitude.yaml").read_text(encoding="utf-8"))
+        for d in doms:
+            items = [it for it in d["items"] if _match(q, d["domain"], *it)]
+            if not items:
+                continue
+            st.subheader(d["domain"])
+            st.markdown("| Quantity | Value |\n|---|---|\n" + "\n".join(f"| {k} | {v} |" for k, v in items))
+            with st.expander("Copy this table as text"):
+                copy_box("\n".join(f"{k}\t{v}" for k, v in items))
+        download_file(data / "orders_of_magnitude.yaml", key="dl_magnitudes")
+    with tabs[2]:
+        cmds = yaml.safe_load((data / "commands.yaml").read_text(encoding="utf-8"))
+        for sec, rows in cmds.items():
+            rows = [r for r in rows if _match(q, sec, *r)]
+            if not rows:
+                continue
+            st.subheader(sec.replace("_", " ").replace("ceci", "(CECI)").strip().capitalize())
+            for cmd, desc in rows:
+                a, b = st.columns([3, 2])
+                with a:
+                    copy_box(str(cmd), "bash")
+                b.markdown(f"<div style='padding-top:0.55rem'>{desc}</div>", unsafe_allow_html=True)
+        download_file(data / "commands.yaml", key="dl_commands")
 
 
 def page_schemes():
@@ -122,7 +161,7 @@ def page_schemes():
     use = st.multiselect("Filter by use", sorted({u for u in df.use}))
     if use:
         df = df[df.use.isin(use)]
-    st.dataframe(df, hide_index=True, use_container_width=True)
+    st.dataframe(df, hide_index=True, width="stretch")
     st.caption("Always cite the original paper of a mechanism. ⚠ = reference still to be confirmed.")
     c1, c2 = st.columns(2)
     with c1:
@@ -134,14 +173,16 @@ def page_schemes():
         if st.button("Inspect with Cantera") and (ct := cantera()):
             gas = ct.Solution(str(ROOT / "schemes" / f))
             st.write(f"**{gas.n_species} species, {gas.n_reactions} reactions**")
-            st.write(", ".join(gas.species_names))
+            copy_box(" ".join(gas.species_names))
 
 
 def page_t100():
     st.title("t100_4dx — hybrid 0D/1D model of the T100 combustor")
     st.markdown("Chemical reactor network of the Turbec T100 combustor + 1D premixed flame from the premix zone: "
                 "zone temperatures, emissions (wet, dry, 15 % O₂), $S_L$, $\\delta_L$, flashback number $Pa$. "
-                "Cite: Pappa et al., ASME GT2023-103904 and Int. J. Hydrogen Energy 111 (2025) 264–277.")
+                "Please cite the two papers below if you use it.")
+    copy_box("Pappa et al., ASME Turbo Expo, GT2023-103904 (2023).\n"
+             "Pappa et al., Int. J. Hydrogen Energy 111 (2025) 264-277.")
     download_tool("t100_4dx")
     with st.form("t100"):
         c1, c2, c3 = st.columns(3)
@@ -188,9 +229,13 @@ def page_t100():
         k[1].metric("δ_L [µm]", f"{dl:.0f}")
         k[2].metric("Pa [-]", f"{pa:.2f}")
         k[3].metric("Exit T [K]", f"{tx:.0f}")
+        summ = [l for l in out.splitlines() if re.search(r"ppm|S_L0|thickness|Pa = |Exit T|phi|T_", l)]
+        st.markdown("**Key results (copy)**")
+        copy_box(f"S_L0 = {sl:.4f} m/s\ndelta_L = {dl:.0f} um\nPa = {pa:.2f}\nT_exit = {tx:.0f} K\n"
+                 + "\n".join(summ[:40]))
         work = Path(res["work"])
         for png in sorted(work.glob("*.png")):
-            st.image(str(png), use_container_width=True)
+            st.image(str(png), width="stretch")
         with st.expander("Full output"):
             st.code(out[-12000:])
         buf = io.BytesIO()
@@ -240,6 +285,9 @@ def page_flame():
         k[1].metric("δ_L [µm]", f"{dl * 1e6:.0f}")
         k[2].metric("T_ad [K]", f"{Tf[-1]:.0f}")
         k[3].metric("σ = ρu/ρb [-]", f"{rho_u / f.density[-1]:.2f}")
+        copy_box(f"{mech}, {h2}% H2 / {100 - h2}% CH4, phi = {phi}, T_u = {T:.0f} K, p = {p:g} bar, {tr}\n"
+                 f"S_L = {f.velocity[0]:.4f} m/s\ndelta_L = {dl * 1e6:.0f} um\nT_ad = {Tf[-1]:.0f} K\n"
+                 f"sigma = {rho_u / f.density[-1]:.3f}")
         import matplotlib.pyplot as plt
         fig, ax = plt.subplots(figsize=(7, 3))
         ax.plot(z * 1e3, Tf, color="black")
@@ -251,7 +299,7 @@ def page_flame():
         ax2.set_ylabel("Y [-]"); ax2.legend(frameon=False, fontsize=8)
         for a_ in (ax, ax2):
             a_.spines["top"].set_visible(False)
-        st.pyplot(fig, use_container_width=False)
+        st.pyplot(fig, width="content")
         cols = {"x_m": z, "T_K": Tf, "u_m_s": f.velocity}
         for s in gas.species_names:
             cols[f"Y_{s}"] = f.Y[gas.species_index(s)]
@@ -261,7 +309,8 @@ def page_flame():
 
 def page_diagnostics():
     st.title("Diagnostics calculators")
-    st.markdown("Small calculators built on `tools/diagnostics/diagnostics.py` (all diagnostics of the book, chapter *Diagnostics*).")
+    st.markdown("Small calculators built on `tools/diagnostics/diagnostics.py` (all diagnostics of the book, chapter *Diagnostics*). "
+                "Each result has a copy box.")
     download_tool("diagnostics")
     t1, t2, t3 = st.tabs(["Emissions", "Equivalence ratio", "Turbulent combustion regime"])
     with t1:
@@ -276,6 +325,8 @@ def page_diagnostics():
         k[0].metric("Dry [ppmvd]", f"{dry:.2f}")
         k[1].metric("@15 % O₂ [ppmvd]", f"{x15:.2f}")
         k[2].metric("@15 % O₂ [mg/Nm³]", f"{float(dg.ppm_to_mg_per_Nm3(x15, sp)):.2f}")
+        copy_box(f"{sp}: {x:g} ppm wet -> {dry:.2f} ppmvd -> {x15:.2f} ppmvd@15%O2 "
+                 f"-> {float(dg.ppm_to_mg_per_Nm3(x15, sp)):.2f} mg/Nm3@15%O2")
     with t2:
         c = st.columns(3)
         mf = c[0].number_input("Fuel mass flow [g/s]", 0.0, 1e4, 6.6)
@@ -287,6 +338,7 @@ def page_diagnostics():
         phi, E = dg.equivalence_ratio_from_flows(mf, mo, s, yo2)
         k = st.columns(3)
         k[0].metric("s (O₂/fuel, mass) [-]", f"{s:.3f}"); k[1].metric("φ [-]", f"{phi:.4f}"); k[2].metric("Excess air E [-]", f"{E:.2f}")
+        copy_box(f"{fu}: s = {s:.4f}, phi = {phi:.4f}, excess air = {E:.3f}")
     with t3:
         c = st.columns(4)
         up = c[0].number_input("u' [m/s]", 0.01, 500.0, 10.0)
@@ -299,6 +351,8 @@ def page_diagnostics():
         k[0].metric("Ka [-]", f"{Ka:.2f}"); k[1].metric("Da [-]", f"{Da:.2f}"); k[2].metric("Re_t = u'l_t/(S_L δ) [-]", f"{up * lt / (sl * d):.0f}")
         regime = ("wrinkled/corrugated flamelets" if Ka < 1 else "thin reaction zones" if Ka < 100 else "broken reaction zones")
         st.info(f"Regime: **{regime}**")
+        copy_box(f"u' = {up:g} m/s, l_t = {lt * 1e3:g} mm, S_L = {sl:g} m/s, delta = {d * 1e6:.0f} um\n"
+                 f"Ka = {Ka:.3g}, Da = {Da:.3g}, Re_t = {up * lt / (sl * d):.0f} -> {regime}")
         import matplotlib.pyplot as plt
         l = np.logspace(-1, 4, 100)
         fig, ax = plt.subplots(figsize=(5, 3.6))
@@ -310,7 +364,7 @@ def page_diagnostics():
         ax.set_xlabel("l_t / δ [-]"); ax.set_ylabel("u' / S_L [-]")
         for s_ in ("top", "right"):
             ax.spines[s_].set_visible(False)
-        st.pyplot(fig, use_container_width=False)
+        st.pyplot(fig, width="content")
 
 
 def page_kinsch():
@@ -321,11 +375,11 @@ def page_kinsch():
     ex = ROOT / "tools" / "kinsch_validation" / "examples"
     c1, c2 = st.columns([3, 2])
     if (ex / "SL_comparison.png").exists():
-        c1.image(str(ex / "SL_comparison.png"), use_container_width=True)
+        c1.image(str(ex / "SL_comparison.png"), width="stretch")
     if (ex / "SL_ranking.png").exists():
-        c2.image(str(ex / "SL_ranking.png"), use_container_width=True)
+        c2.image(str(ex / "SL_ranking.png"), width="stretch")
     if (ex / "metrics_summary.csv").exists():
-        st.dataframe(pd.read_csv(ex / "metrics_summary.csv"), hide_index=True, use_container_width=True)
+        st.dataframe(pd.read_csv(ex / "metrics_summary.csv"), hide_index=True, width="stretch")
         download_file(ex / "metrics_summary.csv", "⬇ Metrics (csv)")
 
 
