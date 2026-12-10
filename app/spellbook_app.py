@@ -65,11 +65,16 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 [data-baseweb="input"], [data-baseweb="select"] > div {{ border-radius: 12px !important; }}
 [data-testid="stExpander"] details {{ border-radius: 14px; border-color: {LINE}; }}
 [data-testid="stCode"] pre {{ border-radius: 12px; }}
-.stTabs [data-baseweb="tab-list"] {{ gap: 0.4rem; }}
-.stTabs [data-baseweb="tab"] {{ border-radius: 980px; padding: 0.3rem 0.95rem; background: #f5f5f7; height: auto; }}
-.stTabs [aria-selected="true"] {{ background: {INK}; }}
-.stTabs [aria-selected="true"] p {{ color: #fff !important; }}
-.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display: none; }}
+.stTabs [role="tablist"] {{ gap: 2px; background: #f0f0f3; border-radius: 12px; padding: 3px; width: fit-content;
+  border: none !important; box-shadow: none !important; }}
+.stTabs [role="tablist"]::after, .stTabs [role="tablist"]::before {{ display: none !important; }}
+.stTabs [data-testid="stTab"] {{ border-radius: 9px; padding: 0.32rem 1rem; background: transparent; height: auto;
+  margin: 0 !important; }}
+.stTabs [data-testid="stTab"] p {{ color: {MUTED} !important; font-weight: 500; font-size: 0.9rem; }}
+.stTabs [data-testid="stTab"][aria-selected="true"] {{ background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 1px rgba(0,0,0,.04); }}
+.stTabs [data-testid="stTab"][aria-selected="true"] p {{ color: {INK} !important; }}
+.stTabs .react-aria-SelectionIndicator {{ display: none !important; }}
 .sb-eyebrow {{ color: {MUTED}; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
   margin-bottom: -0.7rem; }}
 .sb-lead {{ color: {MUTED}; font-size: 1.15rem; line-height: 1.5; max-width: 54rem; margin: 0.1rem 0 1.4rem; }}
