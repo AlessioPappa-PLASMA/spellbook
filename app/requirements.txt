@@ -1,0 +1,6 @@
+streamlit>=1.35
+cantera>=3.0
+numpy
+pandas
+pyyaml
+matplotlib

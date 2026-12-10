@@ -1,0 +1,35 @@
+1D FREE FLAME (unburnt = premix reactor)
+======================================================================
+T_u = 846.3 K, phi = 0.356
+Laminar flame speed S_L0     = 0.25769 m/s
+Thermal flame thickness      = 358.3 micron
+T burnt (end of domain)      = 1654.1 K  (HP equilibrium: 1651.0 K)
+Post-flame residence time    = 64.23 ms in the 50 mm domain
+CO  = 2.0 ppm, NOx = 1.28 ppm (wet, end of domain)
+omega_c,max = max(|w_CO2|+|w_H2O|+|w_CO|) = 2.7265e+02 kg/m3/s (at z = 17.747 mm)
+NB: NOx/CO of the 1D flame depend on the domain length (post-flame time);
+    they are NOT exhaust emissions - use the CRN exit for that.
+Pr (fresh gases) = 0.7127, Le_CH4 = 0.9674
+
+Premix channel bulk velocity V = 73.26 m/s
+Pappa number Pa = (V/e).(D_th,u/S_L0^2) = 3.3264  (unburnt D_th)
+Pappa number Pa = (V/e).(D_th,b/S_L0^2) = 9.9394  (burnt D_th, CRN main zone)
+
+======================================================================
+EMISSIONS
+======================================================================
+                             Pilot    Main PSR    Main out    1D flame        Exit
+T [K]                      1575.09     1627.82     1638.21     1654.09     1198.06
+O2 wet [%]                   13.60       13.16       13.11       13.05       17.78
+O2 dry [%]                   14.58       14.17       14.11       14.07       18.31
+H2O [%]                       6.72        7.08        7.14        7.22        2.92
+CO2 wet [%]                   3.17        3.44        3.57        3.58        1.46
+CO wet [ppm]               2019.74     1209.78        5.94        1.97        1.90
+NOx wet [ppm]                 1.14        1.99        2.17        1.28        0.89
+UHC wet [ppm]               161.94       91.20        0.00        0.00        0.00
+CO @15%O2 dry              2021.85     1142.05        5.57        1.83        4.41
+NOx @15%O2 dry                1.15        1.88        2.04        1.19        2.07
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp
+'created' timestamp seems very low; regarding as unix timestamp
+'modified' timestamp seems very low; regarding as unix timestamp

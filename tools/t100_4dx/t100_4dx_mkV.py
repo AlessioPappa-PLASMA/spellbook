@@ -81,6 +81,7 @@ AP = {'ink': 'black', 'indigo': 'tab:blue', 'orange': 'tab:orange', 'rose': 'tab
 try:                       # optional local style package, not distributed
     import apstyle as _ap
     _ap.use("paper")
+    AP.update({k: getattr(_ap, k) for k in AP if hasattr(_ap, k)})
 except ImportError:
     plt.rcParams.update({'axes.prop_cycle': plt.cycler(color=[AP['indigo'], AP['orange'], AP['rose'],
                          AP['violet'], AP['vert']]), 'axes.spines.top': False, 'axes.spines.right': False,
@@ -161,6 +162,20 @@ N_DIL = 2
 
 SHOW_PLOTS = True
 SAVE_PLOTS = False
+SAVE_PNG = False           # also write PNG copies of the saved figures
+
+# Optional overrides without editing this file (used by the Spellbook app):
+#   T100_OVERRIDES='{"FUEL": {"CH4": 1.0}, "OMEGA": 0.0, "MECH": "gri30.yaml"}' python t100_4dx_mkV.py
+import os as _os, json as _json
+if _os.environ.get('T100_OVERRIDES'):
+    _ov = _json.loads(_os.environ['T100_OVERRIDES'])
+    if 'FUEL' in _ov:
+        _ov['FUEL'] = {**{k: 0.0 for k in FUEL}, **_ov['FUEL']}
+    if 'MECH' in _ov and _ov['MECH'].endswith('.yaml') and '/' not in _ov['MECH'] \
+            and (Path(__file__).resolve().parents[2] / 'schemes' / _ov['MECH']).exists():
+        _ov['MECH'] = str(Path(__file__).resolve().parents[2] / 'schemes' / _ov['MECH'])
+    globals().update(_ov)
+    print('Overrides:', ', '.join(_ov))
 
 # CSTR volumes [m3] (from LES)
 cc_v_pilot = 0.000134003
@@ -783,16 +798,18 @@ T_pilot, T_main, TIT = gas_pil.T, gas_main.T, gas_exit.T
 def save(fig, name):
     if SAVE_PLOTS:
         fig.savefig(name, bbox_inches='tight')
+        if SAVE_PNG:
+            fig.savefig(str(Path(name).with_suffix('.png')), bbox_inches='tight', dpi=130)
 
 
 # --- CRN schematic -------------------------------------------------------------------------------------------------
 def draw_crn_schematic(save_path='CRN_schematic.pdf'):
     boxes = {
-        'ox_res': (0.0, 3.5, 'Oxydant (air+vapeur)\n{:.0f} g/s\n{:.0f} K'.format(mdot_oxidizer_tot * 1e3, Tox), 'reservoir'),
-        'fuel_res': (0.0, 0.2, 'Carburant\n{:.2f} g/s\n{:.0f} K'.format(mdot_fuel_tot * 1e3, Tin_fuel), 'reservoir'),
+        'ox_res': (0.0, 3.5, 'Oxidiser (air+steam)\n{:.0f} g/s\n{:.0f} K'.format(mdot_oxidizer_tot * 1e3, Tox), 'reservoir'),
+        'fuel_res': (0.0, 0.2, 'Fuel\n{:.2f} g/s\n{:.0f} K'.format(mdot_fuel_tot * 1e3, Tin_fuel), 'reservoir'),
         'ann': (2.6, 3.5, 'Annulus\n(air main)\nT={:.0f} K'.format(gas_ann.T), 'mixer'),
-        'rm': (5.2, 1.9, 'rm (premix)\nT={:.0f} K\nphi={:.2f}\n[-> flamme 1D]'.format(gas_mix.T, PHI_main), 'reactor_flame'),
-        'rp': (5.2, 0.2, 'rp (pilote)\nT={:.0f} K\nphi={:.2f}'.format(gas_pil.T, PHI_pilot), 'reactor'),
+        'rm': (5.2, 1.9, 'rm (premix)\nT={:.0f} K\nphi={:.2f}\n[-> 1D flame]'.format(gas_mix.T, PHI_main), 'reactor_flame'),
+        'rp': (5.2, 0.2, 'rp (pilot)\nT={:.0f} K\nphi={:.2f}'.format(gas_pil.T, PHI_pilot), 'reactor'),
         'r1': (7.8, 1.0, 'r1 main PSR\nT={:.0f} K\n+ {} PFR cells\nT_out={:.0f} K'.format(
             gas_main.T, N_BURNOUT, gas_main_out.T), 'reactor'),
         'dil': (10.4, 1.0, 'Dilution\n{} CSTR\nT_out={:.0f} K'.format(N_DIL, gas_exit.T), 'reactor'),
@@ -805,7 +822,7 @@ def draw_crn_schematic(save_path='CRN_schematic.pdf'):
               ('fuel_res', 'rp', '{:.2f} g/s'.format(mdot_fuel_pilot * 1e3)),
               ('rm', 'r1', ''), ('rp', 'r1', ''), ('r1', 'dil', ''), ('dil', 'exh', '')]
     style = {'reservoir': (AP['gris_clair'], AP['ink'], '--'), 'reactor_flame': (AP['creme'], AP['orange'], '-'),
-             'mixer': ('white', AP['vert'], ':'), 'reactor': ('#E6E7F6', AP['indigo'], '-')}
+             'mixer': ('white', AP['vert'], ':'), 'reactor': ('white', AP['indigo'], '-')}
     fig, ax = plt.subplots(figsize=(16, 6.5))
     bw, bh = 1.9, 1.2
     C = {}
@@ -837,8 +854,8 @@ def draw_crn_schematic(save_path='CRN_schematic.pdf'):
     ax.text(6.25, 1.55, 'Q pilot = {:.2f} kW'.format(Q_pilot / 1e3), color=AP['rose'], fontsize=8.5)
     ax.text(0, 5.55, 'CRN T100 - {:.0f} g/s, {:.0f} kW, {:.0f}% H2'.format(mdot_oxidizer_tot * 1e3, Pth, XH2 * 100),
             fontsize=13, fontweight='bold')
-    ax.text(0, 5.3, 'Case orange = etat (composition + T) transmis au calcul de flamme 1D ; '
-                    'fleches roses = transferts thermiques par paroi (ct.Wall)', fontsize=9, color=AP['orange'])
+    ax.text(0, 5.3, 'Orange box = state (composition + T) passed to the 1D flame; '
+                    'pink arrows = wall heat transfer (ct.Wall)', fontsize=9, color=AP['orange'])
     ax.set_xlim(-0.3, 15.2)
     ax.set_ylim(-0.2, 5.8)
     ax.axis('off')

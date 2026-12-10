@@ -169,6 +169,8 @@ except ImportError:                                   # optional local style pac
     ap = None
 
 INK, INDIGO, ORANGE, ROSE, GRIS, GRIS_CLAIR = 'black', 'tab:blue', 'tab:orange', 'tab:red', 'grey', 'lightgrey'
+if ap is not None:   # optional local style package: use its palette
+    INK, INDIGO, ORANGE, ROSE, GRIS, GRIS_CLAIR = ap.ink, ap.indigo, ap.orange, ap.rose, ap.gris, ap.gris_clair
 MARKERS = ['o', 's', '^', 'D', 'v', 'P']
 
 
@@ -229,7 +231,7 @@ def plot_sl_comparison(exp, mechs, ranking, reference='GRI-Mech 3.0'):
             ap.ticks(ax, x=[0.3, 0.5, 0.7, 1.0], y=[0, 100, 200], xlabels=['0.3', '0.5', '0.7', '1'])
         _frame(ax, r'$\phi$ [-]', r'$S_L$ [cm/s]' if k == 0 else None)
         if k > 0:
-            ax.spines['left'].set_visible(False); ax.tick_params(left=False)
+            ax.spines['left'].set_visible(False); ax.tick_params(left=False, labelleft=False)
         if k == n - 1 and ap:
             ap.label_lines(ax, lines=[l for l in ax.get_lines() if l.get_label() in hl])
             ax.annotate(f'{len(others)} other mechanisms', xy=(0.86, 0.42), xycoords='axes fraction',

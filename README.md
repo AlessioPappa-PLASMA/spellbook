@@ -6,6 +6,8 @@ A grimoire in two tools for the researchers who take over in numerical combustio
 
 - 📕 **The book**: distributed as a PDF only ([`site/docs/spellbook.pdf`](site/docs/spellbook.pdf)).
 - 🌐 **The website** (`site/`): MkDocs Material, published automatically on GitHub Pages at every `push`.
+- 🧰 **The toolbox app** (`app/`): an interactive Streamlit page that runs the tools (T100 model, 1D flames, diagnostics)
+  and offers every resource for download: `streamlit run app/spellbook_app.py` (see [`app/README.md`](app/README.md)).
 
 ## Layout
 | Folder | Content |
@@ -14,6 +16,8 @@ A grimoire in two tools for the researchers who take over in numerical combustio
 | `scripts/build.py` | generates the website pages (and the private book tables) from `data/` |
 | `site/` | the website (pages, theme) |
 | `tools/` | in-house scripts, cleaned and signed |
+| `app/` | interactive toolbox (Streamlit) |
+| `templates/` | simulation log (xlsx) |
 | `schemes/` | kinetic mechanisms (Cantera 3 YAML) |
 | `cases/` | YALES2 test cases (generic 2D chamber with AMR) and template `.in` files |
 | `notes/` | PDF notes |
