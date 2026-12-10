@@ -1,0 +1,18 @@
+/* SPELLBOOK website: neutral theme on top of Material for MkDocs */
+@import url("https://unpkg.com/katex@0/dist/katex.min.css");
+
+/* Boxes: "spell" (tip) and "trap" (pitfall) */
+.md-typeset .admonition.spell, .md-typeset details.spell { border-color: #00897b; }
+.md-typeset .spell > .admonition-title, .md-typeset .spell > summary { background: rgba(0, 137, 123, .1); }
+.md-typeset .spell > .admonition-title::before, .md-typeset .spell > summary::before { background-color: #00897b;
+  -webkit-mask-image: var(--md-admonition-icon--tip); mask-image: var(--md-admonition-icon--tip); }
+.md-typeset .admonition.trap, .md-typeset details.trap { border-color: #c62828; }
+.md-typeset .trap > .admonition-title, .md-typeset .trap > summary { background: rgba(198, 40, 40, .1); }
+.md-typeset .trap > .admonition-title::before, .md-typeset .trap > summary::before { background-color: #c62828;
+  -webkit-mask-image: var(--md-admonition-icon--warning); mask-image: var(--md-admonition-icon--warning); }
+
+/* Home banner */
+.sb-hero { background: var(--md-primary-fg-color); color: #fff; padding: 3rem 2rem 2.4rem; margin: -1.2rem -1.2rem 2rem; }
+.sb-hero .kicker { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.sb-hero h1 { color: #fff !important; font-size: 2.4rem; line-height: 1.15; margin: .4rem 0 1rem; }
+.sb-hero p { max-width: 38rem; opacity: .9; }

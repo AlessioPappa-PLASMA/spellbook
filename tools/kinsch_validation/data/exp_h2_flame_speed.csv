@@ -1,0 +1,28 @@
+# Gabarit : une ligne par point de mesure. Les lignes commençant par # sont ignorées.
+# dataset    = étiquette de la source (ex. Burke2009)
+# T_K, P_bar, phi = conditions ; SL_cm_s = vitesse de flamme mesurée en cm/s
+# err_cm_s   = incertitude absolue en cm/s. OPTIONNELLE : laissez vide (ou 0) si inconnue,
+#              le script utilisera alors ASSUMED_REL_ERR (voir config) pour le chi2.
+dataset,T_K,P_bar,phi,SL_cm_s,err_cm_s
+# T_ini: Dayma = 303; Lamoureux = 298
+Dong2010,293,1.0,0.4971,57.08,
+Dong2010,293,1.0,0.59855,93.06,
+Dong2010,293,1.0,0.6971,141.15,
+Dong2010,293,1.0,0.79855,171.94,
+Dong2010,293,1.0,0.89565,189.58,
+Dong2010,293,1.0,1.0,213.45,
+Verhelst2005,300,1.0,0.30,15,
+Verhelst2005,300,1.0,0.40,39,
+Verhelst2005,300,1.0,0.50,63,
+Verhelst2005,300,1.0,0.60,87,
+Verhelst2005,300,1.0,0.80,161,
+Verhelst2005,300,1.0,1.00,227,
+Dayma,300,1.0,0.5,66.5,
+Dayma,300,1.0,0.6,96,
+Dayma,300,1.0,0.8,169,
+Dayma,300,1.0,1.0,216,
+Lamoureux2003,293,1,0.341,27.5,
+Lamoureux2003,293,1,0.407,43,
+Lamoureux2003,293,1,0.476,61,
+Lamoureux2003,293,1,0.548,83,
+Lamoureux2003,293,1,0.623,108,

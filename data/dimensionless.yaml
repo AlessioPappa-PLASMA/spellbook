@@ -1,0 +1,107 @@
+# Dimensionless numbers — single source (book + website)
+# Fields: symbol (LaTeX), name, definition (LaTeX), meaning, typical (useful values), source
+# Group 1: flow and heat transfer
+- symbol: Re
+  name: Reynolds
+  definition: 'Re = \frac{U L}{\nu} = \frac{\dot m\, D}{A\,\mu}'
+  meaning: inertia / viscosity
+  typical: 'pipe flow: laminar if $Re < 2300$; T100 main injectors: $Re \approx 2$--$3\times10^4$'
+  source: notebook p.2
+- symbol: Re_t
+  name: turbulent Reynolds
+  definition: 'Re_t = \frac{u^\prime l_t}{\nu},\qquad \frac{l_t}{\eta} \approx Re_t^{3/4}'
+  meaning: range of turbulent scales
+  typical: 'DNS cost $\propto Re_t^{3}$ (number of points $\propto Re_t^{9/4}$)'
+  source: notebook p.17
+- symbol: Mach
+  name: Mach
+  definition: 'Ma = \frac{U}{c},\quad c = \sqrt{\gamma r T}'
+  meaning: flow speed / speed of sound
+  typical: 'low-Mach solvers (VDS) are valid for $Ma \lesssim 0.3$; T100 combustor peak $\approx 0.36$'
+  source: notebook p.10
+- symbol: Pr
+  name: Prandtl
+  definition: 'Pr = \frac{\nu}{a} = \frac{\mu c_p}{\lambda},\quad a=\frac{\lambda}{\rho c_p}'
+  meaning: momentum diffusion / thermal diffusion
+  typical: 'air: 0.7; $Pr<1$: heat diffuses faster than momentum'
+  source: notebook p.2, p.14
+- symbol: Pe
+  name: Péclet
+  definition: 'Pe = \frac{U L}{a} = Re\,Pr \quad(\text{mass: } Re\,Sc)'
+  meaning: advection / diffusion
+  typical: 'cell Péclet $U\Delta x/\nu > 2$: centred schemes oscillate'
+  source: notebook p.4
+- symbol: Gr
+  name: Grashof
+  definition: 'Gr = \frac{\beta g \Delta T d^3}{\nu^2},\quad \beta = 1/T_{film}'
+  meaning: buoyancy / viscosity
+  typical: 'negligible in gas-turbine combustors'
+  source: notebook p.2
+- symbol: Nu
+  name: Nusselt
+  definition: 'Nu = \frac{h\, d}{\lambda}'
+  meaning: convective / conductive heat transfer
+  typical: ''
+  source: notebook p.2
+- symbol: y^+
+  name: wall distance in wall units
+  definition: 'y^+ = \frac{u_\tau\, y}{\nu},\quad u_\tau = \sqrt{\tau_w/\rho},\quad u^+ = \frac{u}{u_\tau}'
+  meaning: position within the boundary layer
+  typical: '$y^+<5$: $u^+=y^+$; $5<y^+<30$: buffer; $30<y^+<300$: $u^+=\frac{1}{\kappa}\ln y^+ + B$ ($\kappa=0.41$, $B\approx5.1$). Wall-resolved LES: $y^+\approx1$; wall model: $y^+>30$'
+  source: notebook p.2, thesis ch.2
+# Group 2: numerics
+- symbol: CFL
+  name: Courant (CFL)
+  definition: 'CFL = \frac{U \Delta t}{\Delta x}'
+  meaning: stability of explicit convection
+  typical: 'YALES2: 0.9 (ICS); 0.9 (VDS, tabulated chemistry); 0.4 (VDS, complex chemistry)'
+  source: notebook p.2
+- symbol: Fo
+  name: Fourier
+  definition: 'Fo = \frac{\nu \Delta t}{\Delta x^2}'
+  meaning: stability of explicit diffusion
+  typical: '2D: 0.15--0.2; 3D: 0.1--0.15'
+  source: notebook p.2
+# Group 3: combustion
+- symbol: Le
+  name: Lewis
+  definition: 'Le_k = \frac{a}{D_k} = \frac{\lambda}{\rho c_p D_{k,m}} = \frac{Sc_k}{Pr}'
+  meaning: thermal diffusion / molecular diffusion of species $k$
+  typical: 'lean H$_2$/air: $\approx 0.3$ (TDI); CH$_4$/air: $\approx 1$; $Le_k<1$: species $k$ diffuses faster than heat'
+  source: notebook p.12, p.14
+- symbol: Sc
+  name: Schmidt
+  definition: 'Sc_k = \frac{\nu}{D_k} = Le_k\,Pr'
+  meaning: momentum / molecular diffusion
+  typical: 'turbulent $Sc_t = Pr_t \approx 0.7$--1'
+  source: notebook p.14
+- symbol: Da
+  name: Damköhler
+  definition: 'Da = \frac{\tau_t}{\tau_c},\qquad Da_{sgs} = \frac{\tau_{sgs}}{\tau_c}'
+  meaning: turbulent (or mixing) time / chemical time
+  typical: '$Da \gg 1$: flamelets; check $Da_{sgs}<1$ before using no TCI model'
+  source: notebook p.7
+- symbol: Ka
+  name: Karlovitz
+  definition: 'Ka = \frac{\tau_c}{\tau_\eta} = \left(\frac{\delta}{\eta}\right)^2 = \left(\frac{l_t}{\delta}\right)^{-1/2}\left(\frac{u^\prime}{S_L}\right)^{3/2}'
+  meaning: chemical time / Kolmogorov time
+  typical: '$Ka<1$: wrinkled/corrugated flamelets; $1<Ka<100$: thin reaction zones; $Ka>100$: broken reaction zones'
+  source: notebook p.13
+- symbol: Ze
+  name: Zeldovich
+  definition: '\beta = \frac{E_a}{R}\,\frac{T_b - T_u}{T_b^2},\quad \frac{E_a}{R} = -2\,\frac{\mathrm{d}\ln(\rho_u S_L)}{\mathrm{d}(1/T_b)}'
+  meaning: temperature sensitivity of the reaction rate
+  typical: '$\approx 5$--15; higher $\beta$ means more unstable lean H$_2$ flames'
+  source: notebook p.19
+- symbol: \sigma
+  name: expansion ratio
+  definition: '\sigma = \frac{\rho_u}{\rho_b} \approx \frac{T_b}{T_u}'
+  meaning: thermal expansion (Darrieus--Landau)
+  typical: '5--8 at ambient conditions; 2--3 with 865 K preheated air'
+  source: notebook p.19
+- symbol: Mk
+  name: Markstein
+  definition: 'S_L = S_L^0 - S_L^0\mathcal{L}\,\kappa - \mathcal{L}\,S,\quad Ma = \frac{\mathcal{L}}{\delta_L}'
+  meaning: flame response to curvature $\kappa$ and strain $S$
+  typical: '$\mathcal{L}<0$: unstable front (lean H$_2$)'
+  source: notebook p.18

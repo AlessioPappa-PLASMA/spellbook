@@ -1,0 +1,32 @@
+# flame_tool — 1D flame, thermo-diffusive instabilities and DNS design for lean H₂/air flames
+
+**Author:** Dr. Ir. Alessio Pappa (UMONS) · **Version:** 3.0 · **Licence:** MIT
+**Validated** against Howarth & Aspden (2022) and Rieth et al. (2023): run with `--benchmark`.
+
+For each case (REF, HT, HP, GT, or any new one):
+1. **mesh-converged** laminar 1D flame (automatic refinement loop, criterion on $S_L$):
+   $S_L$, $\delta_L$, $\tau_L$, $T_{ad}$, $\sigma$, $\nu$, $D_{th}$, Pr, Le;
+2. Zeldovich number (N₂ or Ar dilution), effective Lewis number, Péclet number (Rieth et al. 2023, Eq. 2), Ze/Pe;
+3. **linear dispersion relation** (Matalon–Cui–Bechtold, notation of Howarth & Aspden 2022):
+   $\omega_{DL}$, $B_1$, $B_2$, $B_3$, $Le_c$, $\omega_2$, $\lambda_c$, $\lambda_m$, and $I_0$ from the H&A correlation;
+4. **DNS design**: $L_x = 200\,\delta_L$, $L_y = 800\,\delta_L$, $\Delta x = \delta_L/15$, cell count, turbulent forcing
+   from target $(Ka, Re_t)$;
+5. **DNS post-processing**: reads `dns_runs.csv` → $S_c/S_L$, $A/A_0$, $I_0$, $t/\tau_L$, overshoot, $\theta_{max}$, Ka, $Re_t$.
+
+![Dispersion relation](examples/dispersion.png)
+
+## Run
+```bash
+python flame_tool.py                 # all cases in CASES_TO_RUN
+python flame_tool.py HT GT --force   # selected cases, ignore the cache
+python flame_tool.py --benchmark     # also reproduce the literature cases
+```
+Inputs are in section *1. ENTREES* of the script and in `dns_runs.csv` (template provided: fill it with your
+own DNS results). 1D flames are cached in `resultats_flame_tool/`: changing only `dns_runs.csv` is instantaneous.
+A converged flame takes a few minutes (REF + HT ≈ 7 min on a laptop).
+
+## Cite
+Cite the Spellbook and the works whose definitions are used:
+- T. L. Howarth, A. J. Aspden, Combust. Flame 237 (2022) 111805;
+- M. Rieth, A. Gruber, J. H. Chen, Combust. Flame 250 (2023) 112514;
+- M. Matalon, C. Cui, J. K. Bechtold, J. Fluid Mech. 487 (2003) 179–210.

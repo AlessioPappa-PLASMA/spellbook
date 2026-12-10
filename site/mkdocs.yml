@@ -1,0 +1,66 @@
+site_name: SPELLBOOK
+site_description: On how to become a wizard in numerical combustion — A. Pappa (UMONS)
+site_author: Alessio Pappa
+repo_url: https://github.com/AlessioPappa-PLASMA/spellbook
+copyright: © Alessio Pappa — UMONS. Text CC BY 4.0, code MIT.
+docs_dir: docs
+theme:
+  name: material
+  language: en
+  font: false            # system fonts (no external font service)
+  palette:
+    - scheme: default
+      primary: blue grey
+      accent: teal
+      toggle: {icon: material/weather-night, name: Dark mode}
+    - scheme: slate
+      primary: blue grey
+      accent: teal
+      toggle: {icon: material/weather-sunny, name: Light mode}
+  icon:
+    logo: material/book-open-page-variant
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+extra_css:
+  - stylesheets/spellbook.css
+extra_javascript:
+  - javascripts/katex.js
+  - https://unpkg.com/katex@0/dist/katex.min.js
+  - https://unpkg.com/katex@0/dist/contrib/auto-render.min.js
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.arithmatex: {generic: true}
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+nav:
+  - Home: index.md
+  - Theory:
+      - theory/index.md
+      - Conservation equations: theory/conservation.md
+  - Simulation:
+      - simulation/index.md
+  - Gas turbines:
+      - gas-turbines/index.md
+  - Tools:
+      - tools/index.md
+  - Cheat sheets:
+      - Dimensionless numbers: cheatsheets/dimensionless.md
+      - Orders of magnitude: cheatsheets/magnitudes.md
+      - Commands: cheatsheets/commands.md
+  - References: references/index.md

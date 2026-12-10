@@ -1,0 +1,24 @@
+name: Publish website
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: read, pages: write, id-token: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install mkdocs-material pyyaml
+      - run: python scripts/build.py
+      # The book PDF (site/docs/spellbook.pdf) is compiled locally with the private style and committed.
+      - run: cd site && mkdocs build -d ../_site
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: _site}
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: {name: github-pages}
+    steps:
+      - uses: actions/deploy-pages@v4

@@ -1,0 +1,32 @@
+*.aux
+*.log
+*.toc
+*.out
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+_site/
+site/site/
+__pycache__/
+.DS_Store
+# never any secrets
+*.pem
+id_rsa*
+.env
+tools/*/results/
+
+# private style package (not distributed)
+tools/apstyle/
+# private art direction: never published
+book/private/
+book/apcolors.sty
+book/fonts/
+site/docs/fonts/
+book/spellbook.pdf
+
+# book LaTeX sources stay private: only the PDF is shared (site/docs/spellbook.pdf)
+book/
