@@ -83,6 +83,8 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 .sb-cite-row a {{ color: {ACCENT}; text-decoration: none; font-weight: 500; }}
 .sb-tag {{ background: #ffe3ec; color: {PINK}; border-radius: 980px; padding: 0.04rem 0.55rem; font-size: 0.74rem;
   font-weight: 600; white-space: nowrap; }}
+.sb-byline {{ color: #6e6e73; font-size: 0.88rem; margin: -0.9rem 0 1.5rem; }}
+.sb-byline b {{ color: #1d1d1f; font-weight: 600; }}
 .sb-card-title {{ font-weight: 650; font-size: 1.06rem; margin-bottom: 0.2rem; color: {INK}; }}
 .sb-card-text {{ color: {MUTED}; font-size: 0.92rem; min-height: 3.2rem; line-height: 1.45; }}
 .sb-about-t {{ font-size: 0.78rem; font-weight: 650; color: {MUTED}; text-transform: uppercase; letter-spacing: .06em;
@@ -105,6 +107,8 @@ def header(title, lead=None, eyebrow=None):
     st.title(title)
     if lead:
         st.markdown(f"<div class='sb-lead'>{lead}</div>", unsafe_allow_html=True)
+    st.markdown("<div class='sb-byline'>By <b>Dr. Ir. Alessio Pappa</b> · University of Mons (UMONS)</div>",
+                unsafe_allow_html=True)
 
 
 def card_title(t):
@@ -208,7 +212,8 @@ def about(key):
         c = st.columns(3, gap="large")
         for col, (t, txt) in zip(c, [("What it does", i["what"]), ("Why it is useful", i["why"]),
                                      ("What you get", i["out"])]):
-            col.markdown(f"<div class='sb-about-t'>{t}</div><div class='sb-about'>{txt}</div>",
+            col.markdown(f"<div class='sb-about-t'>{t}</div><div class='sb-about'>{txt}</div>"
+                         "<div style='height:.6rem'></div>",
                          unsafe_allow_html=True)
 
 
