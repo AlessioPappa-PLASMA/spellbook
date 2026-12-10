@@ -10,7 +10,7 @@
 |---|---|---|---|
 | [T100_4DX](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/t100_4dx) | 0D reactor network + 1D flame of the T100 combustor, Pappa number | GT2023-103904; IJHE 2025; AECS 2026 | ready |
 | [flame_tool](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/flame_tool) | mesh-converged 1D flame, Ze, Le_eff, dispersion relation, DNS design and post-processing | 2D_TDI_GT paper (to come) + Howarth & Aspden 2022, Rieth et al. 2023 | ready |
-| [Mechanism validation](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/kinsch_validation) | H₂/air $S_L$ vs experiments, NRMSE / MAPE / χ² | 2D_TDI_GT, OptiH2T100, EGRH2T100 (to come) + mechanism authors | ready |
+| [Mechanism validation](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/kinsch_validation) | H₂/air $S_L$ and ignition delay vs experiments, error metrics, rankings | 2D_TDI_GT, OptiH2T100, EGRH2T100 (to come) + mechanism authors | ready |
 | [Diagnostics](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/diagnostics) | balances, emissions (dry, 15 % O₂, EI), flame ($S_c$, $A/A_0$, $I_0$, $L_f$), turbulence ($Q$, $Ka$, Pope, $Da_{sgs}$, $y^+$, swirl), stability, cost | Spellbook | ready |
 | 2D test case + AMR | generic YALES2 chamber | — | to be built |
 
@@ -45,15 +45,17 @@
 **What you get.** Corrected emissions, φ and excess air, Ka, Da, Re_t and the combustion regime.
 
 ### Mechanism validation
-**What it does.** Computes the H₂/air laminar flame speed of every mechanism of the Spellbook and compares it with experiments (Dong, Verhelst, Dayma, Lamoureux), with error metrics and a ranking.
+**What it does.** Computes the H₂/air laminar flame speed and ignition delay time of every mechanism of the Spellbook and compares them with experiments (flame speeds: Dong, Verhelst, Dayma, Lamoureux; shock-tube IDT: Baranyshyn 2024), with error metrics and rankings.
 
 **Why it is useful.** The mechanism drives the predicted flame speed, flashback and emissions. This tool makes its choice objective and reproducible, and shows where each mechanism fails.
 
-**What you get.** S_L comparison and ranking figures, NRMSE / MAPE / χ² table.
+**What you get.** S_L and IDT comparison and ranking figures, error tables (NRMSE / MAPE / χ² for S_L, log-space error factors for IDT) and an overall S_L + IDT ranking.
 
 ## Mechanism validation: example
 ![S_L comparison](../assets/SL_comparison.png)
 ![Ranking](../assets/SL_ranking.png)
+![IDT comparison](../assets/IDT_comparison.png)
+![IDT ranking](../assets/IDT_ranking.png)
 
 ## flame_tool: dispersion relation
 ![Dispersion](../assets/dispersion.png)

@@ -32,6 +32,7 @@ REPO_URL = "https://github.com/AlessioPappa-PLASMA/spellbook"
 BOOK = ROOT / "site" / "docs" / "spellbook.pdf"
 sys.path.insert(0, str(ROOT / "tools" / "diagnostics"))
 sys.path.insert(0, str(ROOT / "tools" / "flame_tool"))
+sys.path.insert(0, str(ROOT / "tools" / "kinsch_validation"))
 import diagnostics as dg  # noqa: E402
 
 st.set_page_config(page_title="Spellbook toolbox", page_icon="📖", layout="wide",
@@ -203,11 +204,13 @@ TOOL_INFO = {
             "correction to 15 % O₂, ppm vs mg/Nm³, equivalence ratio from flows, position in the regime diagram.",
         out="Corrected emissions, φ and excess air, Ka, Da, Re_t and the combustion regime."),
     "kinsch_validation": dict(
-        what="Computes the H₂/air laminar flame speed of every mechanism of the Spellbook and compares it with "
-             "experiments (Dong, Verhelst, Dayma, Lamoureux), with error metrics and a ranking.",
+        what="Computes the H₂/air laminar flame speed and ignition delay time of every mechanism of the Spellbook "
+             "and compares them with experiments (flame speeds: Dong, Verhelst, Dayma, Lamoureux; shock-tube "
+             "IDT: Baranyshyn 2024), with error metrics and rankings.",
         why="The mechanism drives the predicted flame speed, flashback and emissions. This tool makes its choice "
             "objective and reproducible, and shows where each mechanism fails.",
-        out="S_L comparison and ranking figures, NRMSE / MAPE / χ² table."),
+        out="S_L and IDT comparison and ranking figures, error tables, an overall S_L + IDT ranking, and an "
+            "IDT calculator for any mechanism."),
 }
 
 
@@ -822,26 +825,147 @@ def page_diagnostics():
         fig_out(fig)
 
 
+IDT_FUELS = ["H2", "CH4", "NH3", "CO"]
+
+
+@st.cache_data(show_spinner=False, max_entries=32)
+def run_idt_sweep(mech, fuel, p_bar, phi, T_min, T_max, n, criterion):
+    import importlib
+    import kinsch_validation as kv
+    kv = importlib.reload(kv)
+    kv.FUEL = ", ".join(f"{k}:{v}" for k, v in fuel.items())
+    T = np.linspace(T_min, T_max, n)
+    return T, np.array([kv.ignition_delay(mech_path(mech), t, p_bar, phi, criterion=criterion) for t in T])
+
+
+def _table(df, cols, fmt):
+    d = df[list(cols)].rename(columns=cols)
+    return d.style.format(fmt, na_rep="–")
+
+
 def page_kinsch():
-    header("Mechanism validation", "H₂/air laminar flame speeds of all mechanisms against experiments.",
+    header("Mechanism validation", "Flame speeds and ignition delay times of every mechanism against experiments.",
            eyebrow="Tool · kinsch_validation")
     about("kinsch_validation")
     cite_box("kinsch_validation")
     download_tool("kinsch_validation")
     st.write("")
     ex = ROOT / "tools" / "kinsch_validation" / "examples"
-    c1, c2 = st.columns([3, 2], gap="medium")
-    if (ex / "SL_comparison.png").exists():
-        with c1, st.container(border=True):
-            st.image(str(ex / "SL_comparison.png"), width="stretch")
-    if (ex / "SL_ranking.png").exists():
-        with c2, st.container(border=True):
-            st.image(str(ex / "SL_ranking.png"), width="stretch")
-    if (ex / "metrics_summary.csv").exists():
-        st.dataframe(pd.read_csv(ex / "metrics_summary.csv"), hide_index=True, width="stretch")
-        download_file(ex / "metrics_summary.csv", "Metrics (csv)")
-    st.caption("Run the tool on your machine to add mechanisms or experimental data "
-               "(tools/kinsch_validation/data/exp_h2_flame_speed.csv).")
+    view = st.segmented_control("View", ["Flame speed", "Ignition delay", "Overall ranking", "Compute IDT"],
+                                default="Flame speed", key="ks_view", label_visibility="collapsed") or "Flame speed"
+    if view == "Flame speed":
+        c1, c2 = st.columns([3, 2], gap="medium")
+        if (ex / "SL_comparison.png").exists():
+            with c1, st.container(border=True):
+                st.image(str(ex / "SL_comparison.png"), width="stretch")
+        if (ex / "SL_ranking.png").exists():
+            with c2, st.container(border=True):
+                st.image(str(ex / "SL_ranking.png"), width="stretch")
+        if (ex / "metrics_summary.csv").exists():
+            st.dataframe(pd.read_csv(ex / "metrics_summary.csv"), hide_index=True, width="stretch")
+            download_file(ex / "metrics_summary.csv", "Metrics (csv)")
+        st.caption("Data: Dong 2010, Verhelst 2005, Dayma 2014, Lamoureux 2003 "
+                   "(tools/kinsch_validation/data/exp_h2_flame_speed.csv).")
+    elif view == "Ignition delay":
+        st.markdown("Adiabatic constant-volume reactor (ideal shock tube) at the conditions of the shock-tube "
+                    "measurements of **Baranyshyn et al., Fire 7 (2024) 43** (1 bar φ = 1, 3 bar φ = 0.5). "
+                    "IDT = time of the maximum of dX<sub>OH</sub>/dt. Errors are measured in log space because "
+                    "IDT spans decades. The ranking uses **T > 1100 K** only: below, shock-tube ignition is no "
+                    "longer homogeneous (hot spots, facility effects) and no reactor model can match it.",
+                    unsafe_allow_html=True)
+        if (ex / "IDT_comparison.png").exists():
+            with st.container(border=True):
+                st.image(str(ex / "IDT_comparison.png"), width="stretch")
+        c1, c2 = st.columns([2, 3], gap="medium", vertical_alignment="center")
+        if (ex / "IDT_ranking.png").exists():
+            with c1, st.container(border=True):
+                st.image(str(ex / "IDT_ranking.png"), width="stretch")
+        if (ex / "idt_metrics_strong.csv").exists():
+            d = pd.read_csv(ex / "idt_metrics_strong.csv")
+            d["mean_err"] = (d.factor_mean - 1) * 100
+            with c2:
+                st.dataframe(_table(d, {"schéma": "Mechanism", "mean_err": "Mean error [%]", "bias_%": "Bias [%]",
+                                        "factor_max": "Worst factor [-]", "N": "Points"},
+                                    {"Mean error [%]": "{:.0f}", "Bias [%]": "{:+.0f}", "Worst factor [-]": "{:.2f}"}),
+                             hide_index=True, width="stretch")
+                st.caption("Mean error = 10^mean|log10(τ_sim/τ_exp)| − 1. Bias > 0: the mechanism ignites too late.")
+            download_file(ex / "idt_metrics_strong.csv", "IDT metrics, T > 1100 K (csv)", key="idt_strong")
+        if (ex / "idt_metrics_all.csv").exists():
+            download_file(ex / "idt_metrics_all.csv", "IDT metrics, all temperatures (csv)", key="idt_all")
+    elif view == "Overall ranking":
+        st.markdown("The best mechanism for S<sub>L</sub> is not the best for IDT. The sum of the two ranks gives "
+                    "a balanced choice; for lean premixed H₂ LES, favour S<sub>L</sub> and check that the IDT "
+                    "is not off when reheat, EGR or high inlet temperatures are involved.", unsafe_allow_html=True)
+        if (ex / "ranking_SL_IDT.csv").exists():
+            d = pd.read_csv(ex / "ranking_SL_IDT.csv")
+            d["idt_err"] = (d.IDT_factor_strong - 1) * 100
+            st.dataframe(_table(d, {"schéma": "Mechanism", "SL_MAPE_%": "S_L MAPE [%]", "rank_SL": "Rank S_L",
+                                    "idt_err": "IDT error T>1100 K [%]", "rank_IDT": "Rank IDT", "rank_sum": "Sum"},
+                                {"S_L MAPE [%]": "{:.1f}", "Rank S_L": "{:.0f}", "IDT error T>1100 K [%]": "{:.0f}",
+                                 "Rank IDT": "{:.0f}", "Sum": "{:.0f}"}),
+                         hide_index=True, width="stretch")
+            download_file(ex / "ranking_SL_IDT.csv", "Overall ranking (csv)", key="rk_all")
+    else:
+        st.markdown("Ignition delay versus temperature for up to three mechanisms, with the measurements at the "
+                    "same pressure and φ when they exist.")
+        with st.container(border=True):
+            card_title("Mixture and conditions")
+            cols = st.columns(len(IDT_FUELS))
+            fuel = {s: cols[i].number_input(f"{s} [% vol]", 0.0, 100.0, 100.0 if s == "H2" else 0.0, 5.0,
+                                            key=f"idt_{s}") for i, s in enumerate(IDT_FUELS)}
+            fuel = {k: v for k, v in fuel.items() if v > 0}
+            a, b, c, d_ = st.columns(4)
+            p = a.number_input("Pressure [bar]", 0.5, 50.0, 1.0, 0.5, key="idt_p")
+            phi = b.number_input("Equivalence ratio φ [-]", 0.2, 3.0, 1.0, 0.05, key="idt_phi")
+            T_min = c.number_input("T min [K]", 800.0, 2000.0, 1000.0, 25.0, key="idt_tmin")
+            T_max = d_.number_input("T max [K]", 850.0, 2500.0, 1600.0, 25.0, key="idt_tmax")
+            a, b, c = st.columns([2.2, 0.9, 2.1], vertical_alignment="bottom")
+            ms = mechanisms()
+            mechs = a.multiselect("Mechanisms (max 3)", ms, default=["burke.yaml"], max_selections=3, key="idt_m")
+            n = b.number_input("Points", 4, 30, 10, 1, key="idt_n")
+            crit = c.segmented_control("Criterion", ["OH_slope", "OH_max", "dTdt"], default="OH_slope", width="stretch",
+                                       key="idt_crit", help="max dX_OH/dt (default), OH peak, or max dT/dt") \
+                or "OH_slope"
+        if not fuel or not mechs or T_max <= T_min:
+            st.info("Choose at least one fuel, one mechanism and T max > T min.", icon=":material/info:")
+            return
+        ok = all(check_species(m, list(fuel) + ["O2", "N2", "OH"], "this mixture") for m in mechs)
+        if not st.button("Compute", type="primary", disabled=not ok, icon=":material/play_arrow:", key="idt_go"):
+            return
+        if not cantera():
+            return
+        tot = sum(fuel.values())
+        fuel = {k: v / tot for k, v in fuel.items()}
+        res = {}
+        with st.spinner("Integrating the reactors…"):
+            for m in mechs:
+                res[m] = run_idt_sweep(m, fuel, p, phi, T_min, T_max, int(n), crit)
+        exp = pd.DataFrame()
+        ef = ROOT / "tools" / "kinsch_validation" / "data" / "exp_h2_idt.csv"
+        if list(fuel) == ["H2"] and ef.exists():
+            e = pd.read_csv(ef, comment="#")
+            exp = e[(abs(e.P_bar - p) < 0.15 * p) & (abs(e.phi - phi) < 0.02)]
+        with st.container(border=True):
+            fig, ax = plt.subplots(figsize=(7, 3.4))
+            for i, (m, (T, tau)) in enumerate(res.items()):
+                ax.semilogy(1000 / T, tau, color=PALETTE[i % len(PALETTE)], lw=1.8, marker="o", ms=3,
+                            label=m.replace(".yaml", ""))
+            if len(exp):
+                ax.semilogy(1000 / exp.T_K, exp.IDT_us, ls="none", marker="s", mfc="white", mec=INK, ms=5,
+                            label=", ".join(sorted(exp.dataset.unique())))
+            ax.set_xlabel("1000/T [1/K]")
+            ax.set_ylabel("IDT [µs]")
+            ax.legend(fontsize=8, frameon=False)
+            fig_out(fig)
+        out = pd.DataFrame({"T_K": next(iter(res.values()))[0]})
+        for m, (_, tau) in res.items():
+            out[f"IDT_us_{m.replace('.yaml', '')}"] = tau
+        st.dataframe(out.style.format("{:.4g}", na_rep="no ignition"), hide_index=True, width="stretch")
+        with st.expander("Results to copy", icon=":material/content_copy:"):
+            copy_box(f"{', '.join(f'{k} {v:.3g}' for k, v in fuel.items())} / air, phi = {phi}, p = {p:g} bar, "
+                     f"criterion {crit}\n" + out.to_csv(index=False, float_format="%.4g"))
+        st.download_button("Download (csv)", out.to_csv(index=False), file_name=f"idt_p{p:g}_phi{phi}.csv",
+                           icon=":material/download:", key="idt_dl")
 
 
 # ------------------------------------------------------------------ navigation

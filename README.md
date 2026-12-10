@@ -17,7 +17,7 @@ A grimoire in two tools for the researchers who take over in numerical combustio
 |---|---|
 | [`t100_4dx`](tools/t100_4dx) | Screen fuels, dilution and operating points of the T100 combustor in 40 s (temperatures, emissions, flashback) before any CFD. |
 | [`flame_tool`](tools/flame_tool) | Know whether a lean H₂ flame will become unstable (Ze, Pe, Le_eff, dispersion relation) and size its DNS. |
-| [`kinsch_validation`](tools/kinsch_validation) | Choose a H₂ mechanism objectively: flame speeds of all mechanisms against experiments. |
+| [`kinsch_validation`](tools/kinsch_validation) | Choose a H₂ mechanism objectively: flame speeds and ignition delays of all mechanisms against experiments. |
 | [`diagnostics`](tools/diagnostics) | One tested library for all post-processing diagnostics (emissions, flame, turbulence, stability, cost). |
 | [`app`](app) | All of the above without code, in the browser, with downloads and copy buttons. |
 
