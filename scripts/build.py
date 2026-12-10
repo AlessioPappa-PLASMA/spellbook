@@ -18,14 +18,16 @@ def tt(s: str) -> str:
 
 def dimensionless():
     rows = yaml.safe_load((DATA / "dimensionless.yaml").read_text())
-    tex = [r"\begin{longtable}{@{}p{0.16\textwidth}p{0.40\textwidth}p{0.38\textwidth}@{}}",
-           r"\toprule \textbf{Number} & \textbf{Definition} & \textbf{Meaning and useful values}\\ \midrule \endhead"]
+    tex = [r"\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.52\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}@{}}",
+           r"\toprule \textbf{Number} & \textbf{Definition} {\small\color{apgris}(and useful values)} & \textbf{Meaning}\\ \midrule \endhead",
+           r"\bottomrule \endfoot"]
     md = ["# Dimensionless numbers", "", "| Number | Definition | Meaning | Useful values |", "|---|---|---|---|"]
     for r in rows:
-        tex.append(rf"\textbf{{{r['name']}}} & ${r['definition']}$ & {r['meaning']}"
-                   + (rf"\newline {{\color{{apgris}}\small {r['typical']}}}" if r['typical'] else "") + r"\\[4pt]")
+        vals = (rf"\par\vspace{{3pt}}{{\small\color{{apgris}}{r['typical']}}}" if r['typical'] else "")
+        tex.append(rf"\textbf{{{r['name']}}} & $\displaystyle {r['definition']}${vals} & {r['meaning']}\\")
+        tex.append(r"\addlinespace[8pt]")
         md.append(f"| **{r['name']}** | ${r['definition']}$ | {r['meaning']} | {r['typical']} |")
-    tex.append(r"\bottomrule\end{longtable}")
+    tex.append(r"\end{longtable}")
     (TEX / "dimensionless.tex").write_text("\n".join(tex))
     (MD / "dimensionless.md").write_text("\n".join(md) + "\n")
 

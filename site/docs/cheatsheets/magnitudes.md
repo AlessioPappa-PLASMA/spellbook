@@ -20,18 +20,6 @@
 | Combustor volume | $5.54\times10^{-3}$ m$^3$ |
 | Residence time | $\approx 11$--12 ms |
 
-## Generic mGT chamber (thesis, LES)
-
-| Quantity | Value |
-|---|---|
-| Length | $3D$ (pilot, main and dilution at 0, $0.75D$, $2D$) |
-| Injectors | 12 pilot air + 6 pilot fuel, 30 main, 9 dilution holes |
-| Air / fuel (pilot + main) | 400 g/s; 0.7 + 4.2 g/s CH$_4$ (242 kW) |
-| Inlet conditions | 4 bar, 865 K air, 288 K fuel |
-| Wall heat loss imposed | 6 kW (Neumann) |
-| Mesh | 33 M tetrahedra, $\Delta = 250\,\mu$m in main injectors |
-| Cost of 16 convective times | $\approx 2.2\times10^{5}$ CPUh |
-
 ## Flames (1 atm, 300 K unless stated)
 
 | Quantity | Value |
@@ -76,5 +64,5 @@
 | Time step of a reacting LES at 4 bar | $\approx 3$--$5\times10^{-7}$ s |
 | MAX\_DRHODT $\approx (\rho_u-\rho_b)/\Delta t$ | $\approx 2$--$3\times10^{6}$ kg m$^{-3}$ s$^{-1}$ |
 | Maximum Mach number in the T100 combustor | $\approx 0.36$ |
-| Thickening factor / efficiency (max) | $F \lesssim 45$, $E \lesssim 9$ |
+| Thickening factor in the flame zone | 5--10 recommended (max 20); efficiency $E\lesssim 9$ |
 | AMR share of total CPU | 15--30 \% at start, 1--10 \% when established |
