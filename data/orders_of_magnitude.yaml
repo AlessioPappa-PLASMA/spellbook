@@ -16,6 +16,25 @@
     - ['Velocity in main injectors / dilution holes', '$\approx 115$--120 / 130 m/s']
     - ['Combustor volume', '$5.54\times10^{-3}$ m$^3$']
     - ['Residence time', '$\approx 11$--12 ms']
+- domain: MTT EnerTwin micro gas turbine (3 kW$_e$, natural gas)
+  items:
+    - ['Net electrical power', '3.2 kW$_e$ at full load (set points 1.2--3.2 kW$_e$)']
+    - ['Fuel power (LHV)', '$\approx 20$ kW (part load, no EGR) -- 27 kW (full load)']
+    - ['Shaft speed', '$\approx 230\,000$ rpm']
+    - ['Pressure ratio / combustor pressure', '$\approx 2.7$ / 2.7--3 bar']
+    - ['Air mass flow rate', '55.8 g/s fresh air + 18.8 g/s EGR at full load (EGR $\approx 25\,\%$ of the flue gas, none at part load)']
+    - ['Combustor inlet air (after recuperator)', '$\approx 976$--980 K (705 °C), recuperator effectiveness $\approx 0.9$']
+    - ['Fuel mass flow / temperature', '0.4--0.6 g/s / 460--480 K']
+    - ['Turbine inlet temperature (TIT)', '1200--1300 K ($\approx 1250$ K measured, 1248 K CFD at full load)']
+    - ['Turbine outlet temperature (TOT)', '$\approx 1045$ K (set point of the control)']
+    - ['Global / swirler equivalence ratio', '0.13 / 0.5--0.65']
+    - ['Air split swirler / dilution', '20--25 / 75--80 \%, two rows of dilution holes']
+    - ['Liner diameter $\times$ length', '61 mm $\times$ 140 mm (volume $\approx 4\times10^{-4}$ m$^3$)']
+    - ['Swirler annulus / velocity', '$\varnothing$ 32.6 / 8 mm, $\approx 40$--50 m/s']
+    - ['Residence time in the liner', '$\approx 5$--6 ms']
+    - ['Swirler mixture flame ($\phi\approx0.5$, 930 K, 2.8 bar)', '$S_L \approx 1.2$ m/s, $\delta_L \approx 0.17$ mm']
+    - ['Emissions measured (NG)', 'NO$_x \approx 43$--56 ppm, CO $\approx 40$--110 ppm (@15 \% O$_2$, full to 20 \% load)']
+    - ['Maximum H$_2$ in the fuel (manufacturer)', '23 \% vol (protects the swirler from the flame)']
 - domain: Flames (1 atm, 300 K unless stated)
   items:
     - ['CH$_4$/air $S_L^0$ at $\phi=1$', '$\approx 0.37$--0.40 m/s']

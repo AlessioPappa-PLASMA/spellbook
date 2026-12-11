@@ -204,6 +204,15 @@ TOOL_INFO = {
             "or CO₂ dilution and operating points before any CFD.",
         out="Temperatures of every zone, emissions (wet, dry, 15 % O₂), S_L, δ_L, Le, Pa, reactor-network "
             "schematic and data card."),
+    "mtt_crn": dict(
+        what="Represents the MTT EnerTwin combustor (3.2 kWe, swirl-stabilised, partially premixed) by parallel flame "
+             "reactors that carry the spread of local equivalence ratio, a recirculation zone, a burnout plug flow and "
+             "the two dilution rows, with a self-consistent EGR loop and a 1D flame at the swirler mixture.",
+        why="In one to two minutes it gives the TIT, CO and NOx and shows how H₂ in natural gas (manufacturer limit "
+            "23 %) or EGR moves them: screen fuels and operating points before a RANS or LES. Validated at full load "
+            "(TIT 1258 K vs 1248 K CFD, NOx 40 vs 43 ppm@15 % O₂ measured) and at the LES point (1270 K vs 1268 K).",
+        out="TIT, emissions (wet, dry, 15 % O₂), temperature of every flame pocket, S_L, δ_L, ω̇_c,max, Pa and "
+            "Pa/Pa_ref, reactor-network schematic and data card."),
     "flame_tool": dict(
         what="Computes mesh-converged 1D lean H₂/air flames and derives every quantity that controls "
              "thermo-diffusive instabilities: Zeldovich number (argon substitution), Péclet number, effective and "
@@ -319,6 +328,8 @@ def page_home():
     st.subheader("Tools")
     tools = [("T100 combustor", "Reactor network + 1D flame of the Turbec T100: temperatures, emissions and "
               "flashback risk in 40 s.", "t100"),
+             ("MTT combustor", "Reactor network + 1D flame of the MTT EnerTwin (3 kWe): TIT, emissions, H₂ addition "
+              "and EGR in 1–2 min.", "mtt"),
              ("flame_tool", "Lean H₂ flames: will they become unstable? Ze, Pe, Le_eff, dispersion relation, "
               "DNS design.", "flametool"),
              ("1D flame", "Any fuel, any mechanism: flame speed, thickness, T_ad and profiles.", "flame"),
@@ -338,7 +349,7 @@ def page_home():
                             unsafe_allow_html=True)
                 st.page_link(PAGES[key], label="Open", icon=":material/arrow_forward:")
     st.write("")
-    cite_box(["t100_4dx", "flame_tool", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
+    cite_box(["t100_4dx", "mtt_crn", "flame_tool", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
              "Using the Spellbook tools or methods in a publication? Please cite")
     st.page_link(PAGES["about"], label="About the Spellbook: research context and funding",
                  icon=":material/info:")
@@ -382,7 +393,7 @@ def page_about():
                 col.image(str(f), width="stretch")
         st.write("")
     st.write("")
-    cite_box(["t100_4dx", "flame_tool", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
+    cite_box(["t100_4dx", "mtt_crn", "flame_tool", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
              "Using the Spellbook tools or methods in a publication? Please cite")
     st.caption("Text CC BY 4.0, code MIT.")
 
@@ -591,6 +602,133 @@ def page_t100():
         for f in work.glob("*.*"):
             z.write(f, f.name)
     st.download_button("Download the results (zip)", buf.getvalue(), file_name="t100_4dx_results.zip",
+                       icon=":material/download:")
+
+# ---- MTT
+NG_BE = {"CH4": 90.4, "C2H6": 4.7, "C3H8": 1.3, "CO2": 1.7, "N2": 1.9}
+MTT_POINTS = {
+    "Full load · NG + EGR": dict(p=2.8, T=976.0, air=0.0558, egr=0.25, Pth=27.0, Tf=476.0, ch4=False),
+    "Part load · NG, no EGR, 20 kW": dict(p=2.8, T=976.0, air=0.0558, egr=0.0, Pth=20.0, Tf=476.0, ch4=False),
+    "LES point · CH₄ (old burner)": dict(p=3.0, T=979.0, air=0.0543, egr=0.0, Pth=20.3, Tf=457.0, ch4=True),
+    "Custom": None,
+}
+
+
+def page_mtt():
+    header("MTT combustor", "Hybrid 0D/1D model of the MTT EnerTwin micro gas turbine combustor (3 kWe, "
+           "swirl-stabilised, partially premixed).", eyebrow="Tool · mtt_crn")
+    about("mtt_crn")
+    cite_box("mtt_crn")
+    download_tool("mtt_crn")
+    st.subheader("Inputs")
+    with st.container(border=True):
+        card_title("Operating point")
+        pt = st.segmented_control("Point", list(MTT_POINTS), default="Full load · NG + EGR",
+                                  label_visibility="collapsed", key="mtt_pt") or "Full load · NG + EGR"
+        d = MTT_POINTS[pt] or MTT_POINTS["Full load · NG + EGR"]
+        cus = MTT_POINTS[pt] is None
+        a, b, c = st.columns(3)
+        p = a.number_input("Pressure [bar]", 1.5, 5.0, d["p"], 0.1, disabled=not cus, key=f"mtt_p_{pt}")
+        Tair = b.number_input("Air after recuperator [K]", 600.0, 1100.0, d["T"], 5.0, disabled=not cus,
+                              key=f"mtt_T_{pt}")
+        air = c.number_input("Fresh air [kg/s]", 0.02, 0.10, d["air"], 0.001, format="%.4f", disabled=not cus,
+                             key=f"mtt_air_{pt}")
+        Pth = a.number_input("Thermal power, LHV [kW]", 5.0, 40.0, d["Pth"], 0.5, disabled=not cus,
+                             key=f"mtt_P_{pt}")
+        tf = b.number_input("Fuel temperature [K]", 250.0, 600.0, d["Tf"], 5.0, disabled=not cus, key=f"mtt_tf_{pt}")
+        egr = c.number_input("EGR, share of the flue gas [-]", 0.0, 0.5, d["egr"], 0.01, disabled=not cus,
+                             key=f"mtt_egr_{pt}", help="About 0.25 at full load (98 % valve), 0 at part load.")
+    with st.container(border=True):
+        card_title("Fuel")
+        base = {"CH4": 100.0} if d["ch4"] else NG_BE
+        st.caption("Base fuel: " + ("CH₄" if d["ch4"] else "Belgian grid natural gas (CH₄ 90.4, C₂H₆ 4.7, "
+                                                           "C₃H₈ 1.3, CO₂ 1.7, N₂ 1.9 % vol)"))
+        xh2 = slider_input("H₂ added to the base fuel [% vol]", 0.0, 100.0, 0.0, 1.0, key="mtt_xh2",
+                           help="Manufacturer limit: 23 % vol (protects the swirler from the flame).")
+        if xh2 > 23:
+            st.warning(f"{xh2:.0f} % H₂ is above the manufacturer limit of 23 %: outside the experience of the machine.",
+                       icon=":material/warning:")
+        fuel = {k: v * (1 - xh2 / 100) for k, v in base.items()}
+        if xh2 > 0:
+            fuel["H2"] = xh2
+    with st.container(border=True):
+        card_title("Model (advanced)")
+        a, b, c = st.columns(3)
+        fsw = a.number_input("Swirler air share [-]", 0.10, 0.50, 0.25, 0.01, key="mtt_fsw")
+        fup = b.number_input("Fuel injected upstream of the vanes [-]", 0.0, 1.0, 0.5, 0.05, key="mtt_fup",
+                             help="The current injector distributes the fuel slightly upstream and downstream of the "
+                                  "swirler; upstream fuel premixes better (unmixedness 0.2 vs 0.6).")
+        ent = c.number_input("DH1 jets entrained into the CRZ [-]", 0.0, 0.6, 0.15, 0.05, key="mtt_ent",
+                             help="Tuned once on the full-load NOx (0.15).")
+        a, b, c = st.columns([2, 1.2, 1], vertical_alignment="bottom")
+        ms = mechanisms()
+        mech = a.selectbox("Mechanism", ms, index=ms.index("gri30.yaml"), key="mtt_mech",
+                           help="GRI-Mech 3.0 (NOx chemistry) is the reference for natural gas and H₂ blends.")
+        flame = b.toggle("1D flame and Pa", value=True, key="mtt_fl")
+        st.caption("About 1 min (2 min with H₂: the H₂-free reference flame is added for Pa/Pa_ref).")
+    needed = list(fuel) + ["O2", "N2", "CO2", "H2O"]
+    ok = check_species(mech, needed, "this fuel and the EGR products")
+    if st.button("Run the model", type="primary", disabled=not ok, icon=":material/play_arrow:", key="mtt_go"):
+        tot = sum(fuel.values())
+        ov = dict(p=p * 1e5, Tin_air=Tair, mdot_air_fresh=air, EGR_RATE=egr, Pth=Pth, Tin_fuel=tf,
+                  FUEL={k: v / tot for k, v in fuel.items()}, FRAC_SWIRL=fsw,
+                  FRAC_DH1=0.40 * (1 - fsw) / 0.75, FRAC_DH2=0.35 * (1 - fsw) / 0.75, FUEL_UPSTREAM=fup,
+                  ENTRAIN_DH1=ent, MECH=mech, FLAME_1D=bool(flame), SAVE_PLOTS=True, SAVE_PNG=True,
+                  SHOW_PLOTS=False)
+        work = Path(tempfile.mkdtemp(prefix="mtt_"))
+        env = dict(os.environ, MTT_OVERRIDES=json.dumps(ov), MPLBACKEND="Agg")
+        with st.spinner("Running the reactor network and the 1D flame…"):
+            r = subprocess.run([sys.executable, str(ROOT / "tools" / "mtt_crn" / "mtt_crn.py")], cwd=work, env=env,
+                               capture_output=True, text=True, timeout=1200)
+        st.session_state["mtt_result"] = dict(out=r.stdout + r.stderr, ok=r.returncode == 0, work=str(work),
+                                               inputs=ov)
+    res = st.session_state.get("mtt_result")
+    if not res:
+        return
+    out = res["out"]
+    if not res["ok"]:
+        err = [l for l in out.splitlines() if "Error" in l]
+        st.error("The run failed. " + (err[-1] if err else "See the full output below."), icon=":material/error:")
+
+    def grab(pat):
+        m = re.search(pat, out)
+        return float(m.group(1)) if m else np.nan
+    tit = grab(r"TIT \(combustor exit\)\s+=\s+([\d.]+)")
+    co = grab(r"Exit emissions: CO = ([\d.]+) ppmvd")
+    nox = grab(r"NOx = ([\d.]+) ppmvd@15%O2, UHC")
+    sl = grab(r"S_L0\s+=\s+([\d.eE+-]+)")
+    pa = grab(r"Pa = \(V/e\)\.\(D_th,u/S_L0\^2\) = ([\d.]+)")
+    par = grab(r"Pa / Pa_ref = ([\d.]+)")
+    st.subheader("Results")
+    k = st.columns(3)
+    k[0].metric("TIT [K]", f"{tit:.0f}")
+    k[1].metric("NOx [ppmvd @15 % O₂]", f"{nox:.1f}")
+    k[2].metric("CO [ppmvd @15 % O₂]", f"{co:.1f}", help="Under-predicted by the network (about 6 vs 40 ppm "
+                "measured at full load): read the trend, not the level.")
+    k = st.columns(3)
+    k[0].metric("S_L0, mean swirler mixture [m/s]", f"{sl:.3f}")
+    k[1].metric("Pa [-]", f"{pa:.3f}", help="Partially premixed burner: compare with the H₂-free fuel (Pa/Pa_ref), "
+                "not with the Pa > 1 rule of a premixed channel.")
+    k[2].metric("Pa / Pa_ref [-]", "—" if np.isnan(par) else f"{par:.2f}",
+                help="Ratio to the H₂-free fuel at the same point. The manufacturer limit (23 % H₂ in NG at full "
+                     "load) gives about 0.79.")
+    summ = [l for l in out.splitlines() if re.search(r"ppm|S_L0|thickness|Pa |TIT|PHI|flame PSR|CRZ|Oxidiser", l)]
+    with st.expander("Key results to copy", icon=":material/content_copy:"):
+        copy_box(f"TIT = {tit:.0f} K\nNOx = {nox:.2f} ppmvd@15%O2\nCO = {co:.2f} ppmvd@15%O2\n"
+                 f"S_L0 = {sl:.4f} m/s\nPa = {pa:.4f}\n" + "\n".join(summ[:40]))
+    work = Path(res["work"])
+    for png in sorted(work.glob("*.png")):
+        with st.container(border=True):
+            st.image(str(png), width="stretch")
+    with st.expander("Full output", icon=":material/terminal:"):
+        st.code(out[-15000:], language=None)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("output.txt", out)
+        z.writestr("inputs.json", json.dumps(res.get("inputs", {}), indent=2))
+        for f in work.glob("*.*"):
+            z.write(f, f.name)
+    st.download_button("Download the results (zip)", buf.getvalue(), file_name="mtt_crn_results.zip",
                        icon=":material/download:")
 
 
@@ -1338,6 +1476,7 @@ PAGES = {
     "reference": st.Page(page_reference, title="Quick reference", icon=":material/menu_book:", url_path="reference"),
     "schemes": st.Page(page_schemes, title="Kinetic mechanisms", icon=":material/science:", url_path="mechanisms"),
     "t100": st.Page(page_t100, title="T100 combustor", icon=":material/mode_fan:", url_path="t100"),
+    "mtt": st.Page(page_mtt, title="MTT combustor", icon=":material/cyclone:", url_path="mtt"),
     "flametool": st.Page(page_flametool, title="flame_tool", icon=":material/local_fire_department:",
                          url_path="flame-tool"),
     "flame": st.Page(page_flame, title="1D flame", icon=":material/show_chart:", url_path="flame"),
@@ -1350,7 +1489,7 @@ PAGES = {
 }
 nav = st.navigation({"Spellbook": [PAGES["home"], PAGES["reference"], PAGES["schemes"], PAGES["refs"], PAGES["claude"],
                                    PAGES["about"]],
-                     "Tools": [PAGES["t100"], PAGES["flametool"], PAGES["flame"], PAGES["diag"], PAGES["kinsch"],
+                     "Tools": [PAGES["t100"], PAGES["mtt"], PAGES["flametool"], PAGES["flame"], PAGES["diag"], PAGES["kinsch"],
                                PAGES["cases"]]})
 with st.sidebar:
     download_file(BOOK, "The book (PDF)", key="side_book", mime="application/pdf")

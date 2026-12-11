@@ -14,6 +14,15 @@ t100_4dx:
     short: Pappa, Bricteux, De Paepe — Appl. Energy Combust. Sci. 26 (2026) 100482
     full: "A. Pappa, L. Bricteux, W. De Paepe, Flashback prevention in a hydrogen-fueled original micro gas turbine without any combustor redesign: Large-Eddy Simulation verification of a strategy based on 0D/1D predictions, Applications in Energy and Combustion Science 26 (2026) 100482."
     doi: 10.1016/j.jaecs.2026.100482
+mtt_crn:
+  - role: CRN modelling of the MTT combustor (operating data, H2 addition, EGR)
+    short: Farrokhi, Piscopo, Pappa, Parente, De Paepe — J. Eng. Gas Turbines Power 147 (2025) 071002
+    full: "F.Y. Farrokhi, A. Piscopo, A. Pappa, A. Parente, W. De Paepe, Emissions and flame stability assessment of hydrogen addition and air dilution in a microgas turbine combustor using zero-dimensional/one-dimensional modeling by chemical reactor network, J. Eng. Gas Turbines Power 147(7) (2025) 071002."
+    doi: 10.1115/1.4066996
+  - role: RANS and LES of the MTT combustor (geometry, flow field, outlet data)
+    short: Pappa, Nicolosi, Verhaeghe, Bricteux, Renzi, De Paepe — ASME Turbo Expo 2021, GT2021-59618
+    full: "A. Pappa, F.F. Nicolosi, A. Verhaeghe, L. Bricteux, M. Renzi, W. De Paepe, Performance and emission assessment on a 3 kW micro gas turbine: comparison of RANS and LES predictions, ASME Turbo Expo 2021, GT2021-59618."
+    doi: 10.1115/GT2021-59618
 flame_tool:
   - role: Tool
     short: Pappa et al. — 2D_TDI_GT paper, Int. J. Hydrogen Energy (under revision)

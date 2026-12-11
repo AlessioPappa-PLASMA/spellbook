@@ -1,0 +1,56 @@
+Overrides: SHOW_PLOTS, SAVE_PLOTS, SAVE_PNG
+
+========================================================================
+MTT ENERTWIN COMBUSTOR  (gri30.yaml, Cantera 3.2.0)
+========================================================================
+Fuel: CH4 0.904, C2H6 0.047, C3H8 0.013, CO2 0.017, N2 0.019  (vol)  | H2 = 0.0 % vol
+LHV fuel = 46.1 MJ/kg ; Pth = 27.00 kW ; mdot fuel = 0.5857 g/s
+Liner volume = 4.091e-04 m3 (flame 5.11e-05, CRZ 9.21e-05, burnout 6.14e-05, DH1 8.18e-05, DH2 1.23e-04)
+Unmixedness S = sigma_phi/phi_mean = 0.40 (fuel upstream share 50%)
+  EGR iteration 1: mdot_egr = 0.0000 kg/s, X_O2,ox = 0.2100, TIT = 1350.0 K
+  EGR iteration 2: mdot_egr = 0.0188 kg/s, X_O2,ox = 0.2004, TIT = 1258.4 K
+  EGR iteration 3: mdot_egr = 0.0188 kg/s, X_O2,ox = 0.2004, TIT = 1258.4 K
+
+Oxidiser: fresh air 0.0558 + EGR 0.0188 = 0.0746 kg/s ; X_O2 = 0.2004 ; X_CO2 = 0.0045 ; X_H2O = 0.0085
+Air split swirler / DH1 / DH2 = 0.25 / 0.40 / 0.35 ; DH1 share entrained into the CRZ = 0.15
+PHI global = 0.129 ; PHI swirler (mean) = 0.517 ; packets = 0.21 0.35 0.44 0.52 0.59 0.68 0.82
+T swirler mixture (fuel + swirler air) = 933.3 K
+
+========================================================================
+CRN - STEADY STATE
+========================================================================
+reactor             T [K]  tau [ms]   CO [ppm]  NOx [ppm]       phi
+flame PSR 1        1542.1     1.101       2122       21.2      0.21
+flame PSR 2        1715.0     0.986       1893       23.0      0.35
+flame PSR 3        1815.7     0.929       1959       26.1      0.44
+flame PSR 4        1897.5     0.887       2151       31.3      0.52
+flame PSR 5        1975.0     0.850       2489       41.2      0.59
+flame PSR 6        2059.5     0.812       3114       62.8      0.68
+flame PSR 7        2179.7     0.764       4812      135.7      0.82
+CRZ PSR            1807.5     1.457      267.6      45.01
+burnout PFR        1810.4     1.364       20.9      45.27
+after DH1          1401.8     1.144        5.6      26.66
+exit (DH2)         1258.4     1.181        3.2      20.55
+Total residence time ~ 6.05 ms
+Energy balance: (H_in - H_out - Q_loss)/Pth = -2.15e-04
+TIT (combustor exit)            = 1258.4 K
+Exit T vs global HP-equilibrium T (with heat loss) : 1258.4 K vs 1257.8 K
+Exit emissions: CO = 6.38 ppmvd@15%O2, NOx = 40.40 ppmvd@15%O2, UHC = 0.00 ppmvd@15%O2, O2 dry = 17.82 %
+Exit emissions (dry, as measured): CO = 3.4 ppm, NOx = 21.26 ppm, CO2 = 1.83 %
+Hottest flame packet: 2180 K (phi 0.82) ; mean flame-zone T = 1886 K
+
+========================================================================
+1D FREE FLAME (unburnt = mean swirler mixture, fully premixed limit)
+========================================================================
+T_u = 933.3 K, phi = 0.517
+Laminar flame speed S_L0     = 1.17948 m/s
+Thermal flame thickness      = 181.2 micron
+T burnt (end of domain)      = 1987.1 K
+omega_c,max = max(|w_CO2|+|w_H2O|+|w_CO|) = 1.7236e+03 kg/m3/s (TFLES input)
+Le_CH4 = 0.9369 ; D_th,u = 5.486e-05 m2/s
+Swirler passage: A_eff = 3.530e-04 m2, e = 12.30 mm, bulk velocity V = 53.43 m/s
+Pappa number Pa = (V/e).(D_th,u/S_L0^2) = 0.1713
+Flame-zone Damkohler tau_PSR / (delta_L/S_L) = 5.9
+NB: the MTT burner is partially premixed and the 1D flame is its fully premixed limit at the mean
+    swirler phi: compare Pa with the H2-free value of the same machine (Pa/Pa_ref), not with the
+    Pa > 1 rule of a fully premixed channel (T100).

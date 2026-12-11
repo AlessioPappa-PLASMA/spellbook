@@ -2,6 +2,7 @@
 
 !!! cite "Using the tools? Please cite"
     - **t100_4dx**: experimental validation [GT2023-103904](https://doi.org/10.1115/GT2023-103904); updates and use [Int. J. Hydrogen Energy 111 (2025) 264–277](https://doi.org/10.1016/j.ijhydene.2025.02.231) and [Appl. Energy Combust. Sci. 26 (2026) 100482](https://doi.org/10.1016/j.jaecs.2026.100482).
+    - **mtt_crn**: [J. Eng. Gas Turbines Power 147 (2025) 071002](https://doi.org/10.1115/1.4066996) (Farrokhi et al.) and [GT2021-59618](https://doi.org/10.1115/GT2021-59618) (Pappa et al.).
     - **flame_tool**: 2D_TDI_GT paper (Int. J. Hydrogen Energy, under revision; reference to come).
     - **Mechanism validation**: 2D_TDI_GT, OptiH2T100 and EGRH2T100 papers (not yet published; references to come).
 <!-- cite-tools -->
@@ -9,6 +10,7 @@
 | Tool | What it does | Cite | Status |
 |---|---|---|---|
 | [T100_4DX](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/t100_4dx) | 0D reactor network + 1D flame of the T100 combustor, Pappa number | GT2023-103904; IJHE 2025; AECS 2026 | ready |
+| [MTT_CRN](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/mtt_crn) | 0D reactor network (partial premixing, CRZ, EGR) + 1D flame of the MTT EnerTwin combustor, TIT, emissions, Pa/Pa_ref | JEGTP 2025 (Farrokhi et al.); GT2021-59618 | ready |
 | [flame_tool](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/flame_tool) | mesh-converged 1D flame, Ze, Le_eff, dispersion relation, DNS design and post-processing | 2D_TDI_GT paper (to come) + Howarth & Aspden 2022, Rieth et al. 2023 | ready |
 | [Mechanism validation](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/kinsch_validation) | H₂/air $S_L$ and ignition delay vs experiments, error metrics, rankings | 2D_TDI_GT, OptiH2T100, EGRH2T100 (to come) + mechanism authors | ready |
 | [Diagnostics](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/diagnostics) | balances, emissions (dry, 15 % O₂, EI), flame ($S_c$, $A/A_0$, $I_0$, $L_f$), turbulence ($Q$, $Ka$, Pope, $Da_{sgs}$, $y^+$, swirl), stability, cost | Spellbook | ready |
@@ -22,6 +24,13 @@
 **Why it is useful.** Gives in about 40 s what a LES gives in weeks: zone temperatures, CO and NOx, flame speed and the Pappa number that flags flashback in the premixing channel. Ideal to screen fuels (H₂ blends), steam or CO₂ dilution and operating points before any CFD.
 
 **What you get.** Temperatures of every zone, emissions (wet, dry, 15 % O₂), S_L, δ_L, Le, Pa, reactor-network schematic and data card.
+
+### MTT_CRN
+**What it does.** Represents the MTT EnerTwin combustor (3.2 kWe, swirl-stabilised, partially premixed) by parallel flame reactors that carry the spread of local equivalence ratio, a recirculation zone, a burnout PFR and the two dilution rows, with a self-consistent EGR loop and a 1D flame at the swirler mixture.
+
+**Why it is useful.** In one to two minutes it gives the TIT, CO and NOx and shows how H₂ in natural gas (manufacturer limit 23 %) or EGR moves them, so you can screen fuels and operating points before a RANS or LES. Validated on the full-load point (TIT 1258 K vs 1248 K CFD, NOx 40 vs 43 ppm@15 % O₂ measured) and on the LES point (TIT 1270 K vs 1268 K).
+
+**What you get.** TIT, emissions (wet, dry, 15 % O₂), temperature of every flame pocket, S_L, δ_L, ω̇_c,max, Pa and Pa/Pa_ref (the 23 % H₂ limit corresponds to Pa/Pa_ref ≈ 0.79), reactor-network schematic and data card.
 
 ### flame_tool
 **What it does.** Computes mesh-converged 1D lean H₂/air flames and derives every quantity that controls thermo-diffusive instabilities: Zeldovich number (argon substitution), Péclet number, effective and critical Lewis numbers, and the linear dispersion relation.

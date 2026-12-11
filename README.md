@@ -16,6 +16,7 @@ A grimoire in two tools for the researchers who take over in numerical combustio
 | Tool | What it is for |
 |---|---|
 | [`t100_4dx`](tools/t100_4dx) | Screen fuels, dilution and operating points of the T100 combustor in 40 s (temperatures, emissions, flashback) before any CFD. |
+| [`mtt_crn`](tools/mtt_crn) | Same for the MTT EnerTwin (3 kWe) combustor: TIT, emissions, H₂ addition and EGR in one to two minutes. |
 | [`flame_tool`](tools/flame_tool) | Know whether a lean H₂ flame will become unstable (Ze, Pe, Le_eff, dispersion relation) and size its DNS. |
 | [`kinsch_validation`](tools/kinsch_validation) | Choose a H₂ mechanism objectively: flame speeds and ignition delays of all mechanisms against experiments. |
 | [`diagnostics`](tools/diagnostics) | One tested library for all post-processing diagnostics (emissions, flame, turbulence, stability, cost). |
@@ -53,6 +54,8 @@ cd site && mkdocs serve          # http://127.0.0.1:8000
 > - `t100_4dx`: GT2023-103904 ([doi](https://doi.org/10.1115/GT2023-103904)) for the experimental validation;
 >   Int. J. Hydrogen Energy 111 (2025) 264–277 ([doi](https://doi.org/10.1016/j.ijhydene.2025.02.231)) and
 >   Appl. Energy Combust. Sci. 26 (2026) 100482 ([doi](https://doi.org/10.1016/j.jaecs.2026.100482)) for its updates and use.
+> - `mtt_crn`: J. Eng. Gas Turbines Power 147 (2025) 071002 ([doi](https://doi.org/10.1115/1.4066996)), Farrokhi et al., and
+>   ASME Turbo Expo 2021, GT2021-59618 ([doi](https://doi.org/10.1115/GT2021-59618)), Pappa et al.
 > - `flame_tool`: the 2D_TDI_GT paper (Int. J. Hydrogen Energy, under revision; reference to come).
 > - `kinsch_validation`: the 2D_TDI_GT, OptiH2T100 and EGRH2T100 papers (not yet published; references to come).
 > - Test case 1 (2D DNS of TDI): the 2D_TDI_GT paper (reference to come). Test case 2 (2D burner): AECS 2026 and Energy 2024 below.
