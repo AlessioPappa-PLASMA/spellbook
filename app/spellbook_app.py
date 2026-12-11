@@ -370,7 +370,9 @@ def page_about():
             "The simulations behind the Spellbook benefited from computational resources made available on Lucia, "
             "the Tier-1 supercomputer of the Walloon Region, infrastructure funded by the Walloon Region under the "
             "grant agreement n° 1910247, and on the facilities of the Consortium des Équipements de Calcul Intensif "
-            "(CECI), funded by the F.R.S.-FNRS under convention 2.5020.11.")
+            "(CECI), funded by the F.R.S.-FNRS under convention 2.5020.11.\n\n"
+            "The author thanks the CORIA laboratory, and in particular Vincent Moureau and Ghislain Lartigue, for "
+            "providing access to the YALES2 code.")
         st.write("")
         logos = ROOT / "app" / "assets" / "logos"
         cols = st.columns([1.2, 1.1, 1.0, 1.1, 0.7], gap="large", vertical_alignment="center")
