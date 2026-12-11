@@ -34,7 +34,7 @@ You are assisting a researcher in numerical combustion. Use this note as working
 - `tools/kinsch_validation` — validation of H₂ mechanisms on S_L and ignition delay times against experiments: `python kinsch_validation.py [--plot-only | --sl-only | --idt-only]`.
 - `tools/diagnostics` — numpy library for balances, emissions, flame, turbulence, resolution and cost diagnostics: `python diagnostics.py --demo`.
 - `schemes/` — YAML kinetic mechanisms (Cantera format) with their references.
-- Interactive toolbox (Streamlit app) running all of the above in the browser.
+- Interactive toolbox (Streamlit app, https://spellbook-plasma.streamlit.app) running all of the above in the browser.
 
 ## Citations (remind the user when they use a tool)
 - t100_4dx: ASME GT2023-103904 (experimental validation); Int. J. Hydrogen Energy 2025, doi 10.1016/j.ijhydene.2025.02.231; Applications in Energy and Combustion Science 2026, doi 10.1016/j.jaecs.2026.100482.

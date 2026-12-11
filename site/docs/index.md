@@ -3,11 +3,12 @@ hide: [navigation, toc]
 ---
 <div class="sb-hero" markdown>
 <span class="kicker">Spellbook</span>
-# On how to become a wizard in numerical combustion
+# How to become a wizard in numerical combustion
 Ten years of numerical combustion at UMONS in a single grimoire: theory, orders of magnitude, YALES2, gas turbines, tools and small everyday spells.
 
 [:material-book-open-variant: Download the book (PDF)](spellbook.pdf){ .md-button .md-button--primary }
-[:material-github: Code and scripts](https://github.com/<github-user>/spellbook){ .md-button }
+[:material-application: Interactive toolbox](https://spellbook-plasma.streamlit.app){ .md-button }
+[:material-github: Code and scripts](https://github.com/AlessioPappa-PLASMA/spellbook){ .md-button }
 </div>
 
 <div class="grid cards" markdown>

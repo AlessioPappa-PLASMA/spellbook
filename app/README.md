@@ -16,7 +16,7 @@ Every tool page explains what the tool does and why it is useful, shows the pape
 button for the tool itself. Inputs are checked against the selected mechanism (missing species are reported).
 
 ## Use it online (nothing to install)
-Open the link of the hosted app (Streamlit Community Cloud). If the app was idle for a while, click
+Open **https://spellbook-plasma.streamlit.app** (hosted on Streamlit Community Cloud). If the app was idle for a while, click
 *"Yes, get this app back up"* and wait about a minute.
 
 ## Run it on your computer (double-click)

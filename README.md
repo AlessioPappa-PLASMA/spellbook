@@ -6,7 +6,7 @@ A grimoire in two tools for the researchers who take over in numerical combustio
 
 - 📕 **The book**: distributed as a PDF only ([`site/docs/spellbook.pdf`](site/docs/spellbook.pdf)).
 - 🌐 **The website** (`site/`): MkDocs Material, published automatically on GitHub Pages at every `push`.
-- 🧰 **The toolbox app** (`app/`): an interactive Streamlit page that runs the tools (T100 model, 1D flames, diagnostics)
+- 🧰 **The toolbox app** (`app/`, online at **https://spellbook-plasma.streamlit.app**): an interactive Streamlit page that runs the tools (T100 model, 1D flames, diagnostics)
   and offers every resource for download. Double-click `Spellbook.command` (macOS/Linux) or `Spellbook.bat` (Windows), see [`app/README.md`](app/README.md).
 
 > [!IMPORTANT]
