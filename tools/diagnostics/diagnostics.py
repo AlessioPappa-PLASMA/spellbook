@@ -13,7 +13,8 @@ Contents (see the Spellbook, chapter "Diagnostics"):
   2. Composition ..... equivalence_ratio_from_flows, bilger_mixture_fraction, element_mixture_fraction
   3. Emissions ....... dry_basis, at_15pct_O2, ppm_to_mg_per_Nm3, emission_index
   4. Flame ........... progress_variable, flame_sensor, consumption_speed, flame_area_2d,
-                       stretch_factor, turbulent_flame_speed, flame_length, penetration_length
+                       stretch_factor, turbulent_flame_speed, flame_length, flame_length_cumulative,
+                       flame_surface_gradient, along_flame_profiles, surface_time_series, penetration_length
   5. Turbulence ...... velocity_gradient_tensor, q_criterion, rms_velocity, dissipation_rate,
                        integral_length, karlovitz, damkohler, turbulent_reynolds,
                        pope_criterion, subgrid_damkohler, y_plus, swirl_number
@@ -25,8 +26,10 @@ Contents (see the Spellbook, chapter "Diagnostics"):
                        inverse_peclet_local
   9. LES burners ..... regime_from_fields, takeno_index, resolved_tke_fraction, wrinkling_tfles,
                        turbulent_flame_speed_slabs, flame_surface_slabs, welch_psd
+                       (along_flame_profiles, flame_surface_gradient, flame_length_cumulative and
+                       surface_time_series are in section 4)
  10. Flashback ....... flashback_peclet, critical_velocity_gradient, wall_velocity_gradient_pipe, pappa_number,
-                        flashback_margin
+                       flashback_margin
  11. YALES2 dumps .... yales2_structured_grid, to_grid, yales2_read (optional, need h5py)
 """
 import argparse
@@ -163,6 +166,47 @@ def flame_length(z, q_z):
     """Heat-release-weighted flame length L_f = int z q dz / int q dz, with q_z the HRR integrated over (x, y)."""
     z, q_z = np.asarray(z), np.asarray(q_z)
     return np.trapezoid(z * q_z, z) / np.trapezoid(q_z, z)
+
+
+def flame_length_cumulative(z, q_z, frac=0.9):
+    """Flame length as the axial position where the cumulated heat release reaches frac (90 %) of the total."""
+    z, q = np.asarray(z), np.asarray(q_z)
+    cum = np.concatenate([[0], np.cumsum(0.5 * (q[1:] + q[:-1]) * np.diff(z))])
+    return float(np.interp(frac * cum[-1], cum, z))
+
+
+def flame_surface_gradient(grad_c_mag, volume, E=None, mask=None):
+    """Total flame surface A_T = sum |grad c| E dV (surface density integral, any mesh, 2D per unit depth or 3D).
+    E = TFLES efficiency (subgrid wrinkling, 1 if None); mask = flame zone (e.g. 0.05 < c < 0.95)."""
+    g = np.asarray(grad_c_mag) * np.asarray(volume) * (1.0 if E is None else np.asarray(E))
+    return float(np.sum(g if mask is None else g[np.asarray(mask)]))
+
+
+def along_flame_profiles(z, omega_fuel, grad_c_mag, volume, rho_u, Y_fuel_u, S_L, A0_slab, edges, D=1.0, E=None):
+    """AECS 2026 analysis along the flame axis z. In each slab [edges_i, edges_i+1):
+    S_T/S_L = -sum(omega_F dV)/(rho_u Y_F,u A0 S_L),  A_T/A0 = sum(|grad c| E dV)/A0,  I0 = (S_T/S_L)/(A_T/A0).
+    A0_slab = mean flame surface of the slab (iso c of the time-averaged field), D = injector size for Z/D.
+    Returns a dict of arrays (Z/D at slab centres, ST_SL, AT_A0, I0) and their flame-averaged values, weighted by the
+    fuel consumption of each slab (the mean over the flame length used for the case comparisons)."""
+    z = np.ravel(z); idx = np.digitize(z, edges) - 1; n = len(edges) - 1
+    w = -np.ravel(omega_fuel) * np.ravel(volume)
+    a = np.ravel(grad_c_mag) * np.ravel(volume) * (1.0 if E is None else np.ravel(E))
+    burn = np.array([w[idx == i].sum() for i in range(n)]); surf = np.array([a[idx == i].sum() for i in range(n)])
+    A0 = np.asarray(A0_slab, float) * np.ones(n)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        st = burn / (rho_u * Y_fuel_u * A0 * S_L); at = surf / A0; i0 = st / at
+    wt = np.clip(burn, 0, None); wt = wt / wt.sum() if wt.sum() > 0 else np.ones(n) / n
+    mean = lambda v: float(np.nansum(v * wt) / np.sum(wt[np.isfinite(v)]))
+    return dict(Z_over_D=0.5 * (np.asarray(edges[1:]) + np.asarray(edges[:-1])) / D, ST_SL=st, AT_A0=at, I0=i0,
+                ST_SL_mean=mean(st), AT_A0_mean=mean(at), I0_mean=mean(i0))
+
+
+def surface_time_series(t, A, tau, A_ref=1.0, t_start=None):
+    """Time evolution of the flame surface (Sfl vs t/tau): normalised time, A/A_ref, and mean and rms after the
+    transient (t >= t_start, default: second half of the record)."""
+    t, A = np.asarray(t, float), np.asarray(A, float) / A_ref
+    ts = t / tau; m = ts >= (t_start if t_start is not None else ts[0] + 0.5 * (ts[-1] - ts[0]))
+    return dict(t_over_tau=ts, A_norm=A, mean=float(A[m].mean()), rms=float(A[m].std()))
 
 
 def penetration_length(z, X_fuel_max_z, threshold=1e-3):
@@ -521,6 +565,12 @@ def _demo():
     R0 = 2e-3; rr = np.hypot(X - L / 2, Y); cc = 0.5 * (1 + np.tanh((rr - R0) / 2e-4)); k = curvature_2d(cc, xg[1] - xg[0])
     band = np.abs(rr - R0) < (xg[1] - xg[0]); ok("curvature of a circle (1/R)", float(np.abs(k[band]).mean()), 1 / R0, 2e-2)
     f, P = welch_psd(np.sin(2 * np.pi * 400 * t), 1 / (t[1] - t[0]), 1024); ok("Welch PSD peak", f[np.argmax(P)], 400, 0.03)
+    zz = np.linspace(0, 1, 2001); ok("flame length, 90 % cumulated HRR", flame_length_cumulative(zz, np.ones_like(zz)), 0.9, 1e-3)
+    # planar front c = x/delta in a 1 x 1 box: |grad c| = 1/delta over a band of width delta -> A_T = 1 (per unit depth)
+    xs = (np.arange(1000) + 0.5) / 1000; vol = np.full(1000, 1e-3); gc = np.where(xs < 0.1, 10.0, 0.0)
+    ok("flame surface from |grad c|", flame_surface_gradient(gc, vol), 1.0, 1e-6)
+    prof = along_flame_profiles(xs, -np.where(xs < 0.1, 10.0, 0.0), gc, vol, 1.0, 1.0, 1.0, 0.5, [0, 0.05, 0.1])
+    ok("along-flame S_T/S_L (planar)", prof["ST_SL_mean"], 1.0, 1e-6); ok("along-flame I0 (planar)", prof["I0_mean"], 1.0, 1e-6)
     Ka, share = regime_from_fields(np.array([1.0, 1.0]), np.array([10.0, 30.0])); ok("Ka from fields", Ka[1], 30 ** 1.5, 1e-9)
     ok("takeno index premixed", float(takeno_index(np.array([1., 0, 0]), np.array([2., 0, 0]))), 1.0, 1e-9)
 
