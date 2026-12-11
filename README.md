@@ -31,7 +31,8 @@ A grimoire in two tools for the researchers who take over in numerical combustio
 | `app/` | interactive toolbox (Streamlit) |
 | `templates/` | simulation log (xlsx) |
 | `schemes/` | kinetic mechanisms (Cantera 3 YAML) |
-| `cases/` | YALES2 test cases (generic 2D chamber with AMR) and template `.in` files |
+| `cases/` | YALES2 test cases: [2D DNS of TDI (REF)](cases/2d_dns_tdi_ref) and [2D generic burner, LES with TFLES + AMR](cases/2d_generic_burner) |
+| `bib/` | the bibliography by topic in BibTeX ([REFERENCES.md](bib/REFERENCES.md), `all.bib`, `topics/`, `pappa_publications.bib`) |
 | `notes/` | PDF notes |
 | `AI/` | knowledge note for an AI assistant |
 
@@ -54,6 +55,7 @@ cd site && mkdocs serve          # http://127.0.0.1:8000
 >   Appl. Energy Combust. Sci. 26 (2026) 100482 ([doi](https://doi.org/10.1016/j.jaecs.2026.100482)) for its updates and use.
 > - `flame_tool`: the 2D_TDI_GT paper (Int. J. Hydrogen Energy, under revision; reference to come).
 > - `kinsch_validation`: the 2D_TDI_GT, OptiH2T100 and EGRH2T100 papers (not yet published; references to come).
+> - Test case 1 (2D DNS of TDI): the 2D_TDI_GT paper (reference to come). Test case 2 (2D burner): AECS 2026 and Energy 2024 below.
 > - AMR strategy: Energy 301 (2024) 131550 ([doi](https://doi.org/10.1016/j.energy.2024.131550)).
 > - Impact of the modified cycles (humidification, EGR) on combustion: Energy 248 (2022) 123446 ([doi](https://doi.org/10.1016/j.energy.2022.123446)).
 >

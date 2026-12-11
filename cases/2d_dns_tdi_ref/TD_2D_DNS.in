@@ -1,0 +1,149 @@
+# =====================================================================================================
+#  2D DNS of a lean premixed H2/air flame: thermo-diffusive instabilities, REF case
+#  phi = 0.5 (Y_H2 = 0.014461), T_u = 298 K, p = 1 atm, Burke mechanism, mixture-averaged transport
+#  Domain 90.45 x 90.45 mm (about 200 delta_L), 3000 x 3000 cells (dx = 30 um, about 14 points in delta_L)
+#  Flow along +y: inlet at y0 (U = 0.4843 m/s, about S_L), outlet at y1, periodic in x.
+#  Spellbook test case, Alessio Pappa (UMONS). Keywords as used with the YALES2 version of the study:
+#  check them against the documentation of your version before running.
+# =====================================================================================================
+
+# ---------------------------------------------------------------- run control
+SOLVER_TYPE = VARIABLEDENSITY       # low-Mach variable-density solver (VDS)
+NDIM = 2
+CFL = 0.4                           # 0.4 with finite-rate chemistry
+FOURIER = 0.15                      # 0.1 in 3D
+ITER_INFO_PERIOD = 1
+PRINT_MASS_FLOW_RATES = TRUE
+DUMP_INITIAL_SOLUTION = TRUE
+DUMP_FINAL_SOLUTION = TRUE
+NITER_MAX = 20000
+DUMP_NITER_PERIOD = 1000
+#WALL_CLOCK_TIME_MAX = 171000       # seconds: stop cleanly before the end of the job
+
+# ---------------------------------------------------------------- numerics
+TIME_INT = TFV4A
+SPACE_INT = 4TH
+IMPLICIT_DIFFUSION = TRUE
+NELEMENTPERGROUP = 2000
+MAIN_GRID_REFINEMENT = 0
+TURBULENCE_MODEL = NONE             # DNS
+POISSON_SOLVER = DPCG
+PRESSURE_CONVERGENCE = 1.E-10
+SUBSTEP_SCALAR_CORRECTION = TRUE
+MOLECULAR_VISCOSITY_TYPE = MIXTURE_AVERAGED
+MOLECULAR_VISCOSITY_SPECIES = YK
+
+# ---------------------------------------------------------------- debug / timers
+DEBUG_LEVEL_MASTER = 3
+DEBUG_LEVEL_SLAVE = 1
+DEBUG_WAIT = 0
+TIMER_DISPLAY_LEVEL = 1
+
+# ---------------------------------------------------------------- transported scalars
+SCALAR HS TYPE = SENSIBLE_ENTHALPY
+SCALAR HS ST_TYPE = MULTISPECIES_DATABASE
+SCALAR HS DIFFUSION_NRK = 1
+
+SCALAR YK TYPE = SPECIES
+SCALAR YK TRANSPORT_MODEL = MIXTURE_AVERAGED   # never unity Lewis for H2
+SCALAR YK DATABASE_NAME = MSDB1
+SCALAR YK ST_TYPE = MULTISPECIES_DATABASE
+SCALAR YK DIFFUSION_NRK = 1
+SCALAR YK RECYCLE_SOURCE_TERM = TRUE
+SCALAR YK STIFF_INTEGRATOR = CVODE_DENSE_JAC
+SCALAR YK JACOBIAN_TYPE = ANALYTIC
+SCALAR YK DYNAMIC_SCHEDULER = TRUE
+SCALAR YK DYNAMIC_SCHEDULER_CHUNK = 5
+SCALAR YK INTERNAL_COMM_MAX = 32
+SCALAR YK NO_SOURCE_TERM_ON_WALLS = TRUE
+
+# ---------------------------------------------------------------- post-processed fields
+SCALAR VORTICITY TYPE = POSTPROC
+SCALAR VORTICITY POSTPROC_TYPE = VORTICITY
+SCALAR VORTICITY SOURCE = U
+
+SCALAR Z_ATOM TYPE = POSTPROC
+SCALAR Z_ATOM POSTPROC_TYPE = Z_ATOM
+SCALAR Z_ATOM SOURCE = YK
+SCALAR Z_ATOM FUEL_COMPOSITION = H2:1.0
+SCALAR Z_ATOM OXIDIZER_COMPOSITION = O2:0.232917 N2:0.767083
+
+SCALAR PHI_ATOM TYPE = POSTPROC
+SCALAR PHI_ATOM POSTPROC_TYPE = PHI_ATOM
+SCALAR PHI_ATOM SOURCE = YK
+
+# species copied by TD_2D_DNS.f90 for statistics and quick visualisation
+SCALAR YH2 TYPE = CONSTANT
+SCALAR YH2 CONSTANT_TYPE = REAL_NODE_SCALAR
+SCALAR YO2 TYPE = CONSTANT
+SCALAR YO2 CONSTANT_TYPE = REAL_NODE_SCALAR
+SCALAR YN2 TYPE = CONSTANT
+SCALAR YN2 CONSTANT_TYPE = REAL_NODE_SCALAR
+SCALAR YH2O TYPE = CONSTANT
+SCALAR YH2O CONSTANT_TYPE = REAL_NODE_SCALAR
+SCALAR YOH TYPE = CONSTANT
+SCALAR YOH CONSTANT_TYPE = REAL_NODE_SCALAR
+# heat release rate computed by TD_2D_DNS.f90 (integral printed at each iteration)
+SCALAR OMEGA_T TYPE = CONSTANT
+SCALAR OMEGA_T CONSTANT_TYPE = REAL_NODE_SCALAR
+
+# ---------------------------------------------------------------- equation of state and chemistry
+EOS_TYPE = MULTISPECIES_GAS
+EOS_SPECIES_NAME = YK
+EOS_MULTISPECIES_TYPE = TRANSPORTED_HS
+EOS_SENSIBLE_ENTHALPY_NAME = HS
+MULTISPECIES_DATABASE MSDB1 SCHEME_FILE = "chemdata/burke.xml"      # same mechanism as the 1D flame (flame_tool)
+MULTISPECIES_DATABASE MSDB1 ELEMENTS_FILE = "chemdata/elements.xml"
+MULTISPECIES_DATABASE MSDB1 THERMO_MODEL = NASA
+MULTISPECIES_DATABASE MSDB1 T_MIN = 250.0
+MULTISPECIES_DATABASE MSDB1 T_MAX = 3000.0
+
+# ---------------------------------------------------------------- statistics
+STATS U
+STATS T
+STATS YH2
+STATS YO2
+STATS YH2O
+STATS YN2
+STATS YOH
+STATS OMEGA_T
+RESET_ALL_STATS = TRUE              # FALSE when restarting from a previous run of the chain
+
+# ---------------------------------------------------------------- initial mesh: Cartesian 3000 x 3000
+RESTART_TYPE = CART
+CART_NX = 3000
+CART_NY = 3000
+CART_NZ = 20                        # unused in 2D
+CART_X_MIN = -0.045225219141530305
+CART_X_MAX = 0.045225219141530305
+CART_Y_MIN = -0.045225219141530305
+CART_Y_MAX = 0.045225219141530305
+
+# chain of runs: restart from the last dump of the previous run
+#RESTART_TYPE = HDF
+#RESTART_HDF_MESH = '../run_01/dump/2D_TD_DNS.sol000000_1.mesh.h5'
+#RESTART_HDF_SOLUTION = '../run_01/dump/2D_TD_DNS.sol000008_1.sol.h5'
+#EXACT_RESTART = TRUE
+
+# ---------------------------------------------------------------- boundaries
+BOUNDARY x0 DESCRIPTION = 'West'
+BOUNDARY x0 TYPE = PERIODIC
+BOUNDARY x0 LABEL = 'X'
+BOUNDARY x1 DESCRIPTION = 'East'
+BOUNDARY x1 TYPE = PERIODIC
+BOUNDARY x1 LABEL = 'X'
+
+BOUNDARY y0 DESCRIPTION = 'Inlet: fresh premixed H2/air, phi = 0.5'
+BOUNDARY y0 TYPE = INLET
+BOUNDARY y0 LABEL = 'Y'
+BOUNDARY y0 U = 0.0 0.4843 0.0
+BOUNDARY y0 YK = H2:0.014461 N2:0.75599 O2:0.229549
+BOUNDARY y0 T = 298
+
+BOUNDARY y1 DESCRIPTION = 'Outlet'
+BOUNDARY y1 TYPE = OUTLET
+BOUNDARY y1 LABEL = 'Y'
+
+# ---------------------------------------------------------------- dumps
+DUMP_TYPE = HDF
+DUMP_PREFIX = 'dump/2D_TD_DNS.sol'

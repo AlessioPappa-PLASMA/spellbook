@@ -59,3 +59,10 @@
 
 ## flame_tool: dispersion relation
 ![Dispersion](../assets/dispersion.png)
+
+## Test cases
+| Case | Content | Cite |
+|---|---|---|
+| [2D DNS of TDI (REF)](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/cases/2d_dns_tdi_ref) | lean H₂/air flame, φ = 0.5, 3000 × 3000 cells; `.in`, `.f90`, Makefile, Slurm, post-processing ($S_c/S_L$, $A/A_0$, $I_0$) | 2D_TDI_GT paper (to come) |
+| [2D generic burner](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/cases/2d_generic_burner) | LES, dynamic TFLES + AMR, CH₄ or H₂ (flashback), T100 conditions; post-processing along the flame ($S_T/S_L$, $A_T/A_0$, $I_0$, $Pa$) | AECS 2026, Energy 2024 |
+

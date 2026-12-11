@@ -53,7 +53,9 @@ except NameError:                                  # exec / console interactive
 # --- Mecanisme et melange ---------------------------------------------------------------------
 KIN_FILE = os.path.join(HERE, '..', '..', 'schemes', 'burke.yaml')   # schémas du Spellbook (ou tout fichier Cantera)
 PHI = 0.5                                   # richesse par defaut (peut etre redefinie par cas : 'phi')
-FUEL = 'H2:1'
+FUEL = 'H2:1'                               # H2 alone, or an H2 blend, e.g. 'H2:0.3, NH3:0.7' (mole fractions)
+                                            # blends: the fuel Lewis number is the volume-weighted sum_i x_i Le_i
+                                            # (Law); Pe and S_c remain based on H2, so H2 must be in the blend
 OXIDISER = {'O2': 0.21, 'N2': 0.79}         # air (fractions molaires)
 
 # --- Transport (a regler comme dans la DNS) -------------------------------------------------------
@@ -211,10 +213,23 @@ def gas_props(g2, T, p, Y):
     rho, mu = g2.density, g2.viscosity
     k, cp = g2.thermal_conductivity, g2.cp_mass
     D = g2.mix_diff_coeffs_mass
-    iH2, iO2 = g2.species_index('H2'), g2.species_index('O2')
+    iO2 = g2.species_index('O2')
     Dth = k / (rho * cp)
+    fx = fuel_fractions()
+    Le_F = sum(x * Dth / D[g2.species_index(sp)] for sp, x in fx.items())   # = Le_H2 for pure H2
     return dict(rho=rho, nu=mu / rho, Dth=Dth, Pr=mu / rho / Dth, lam=k,
-                Le_H2=Dth / D[iH2], Le_O2=Dth / D[iO2])
+                Le_H2=Le_F, Le_F=Le_F, Le_O2=Dth / D[iO2])
+
+
+def fuel_fractions():
+    """Mole fractions of the fuel components from FUEL ('H2:0.3, NH3:0.7'), normalised."""
+    d = {}
+    for part in FUEL.replace(';', ',').split(','):
+        if part.strip():
+            sp, v = part.split(':')
+            d[sp.strip()] = float(v)
+    tot = sum(d.values())
+    return {k: v / tot for k, v in d.items()}
 
 
 def thickness_from_T(x, T):

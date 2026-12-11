@@ -42,3 +42,17 @@ modified_cycles:
     short: Pappa, Cordier, Bénard, Bricteux, De Paepe — Energy 248 (2022) 123446
     full: "A. Pappa, M. Cordier, P. Bénard, L. Bricteux, W. De Paepe, How do water and CO2 impact the stability and emissions of the combustion in a micro gas turbine? A Large Eddy Simulations comparison, Energy 248 (2022) 123446."
     doi: 10.1016/j.energy.2022.123446
+case_tdi_dns:
+  - role: Test case (set-up and REF results)
+    short: Pappa et al. — 2D_TDI_GT paper, Int. J. Hydrogen Energy (under revision)
+    full: "A. Pappa et al., 2D_TDI_GT paper (thermo-diffusive instabilities of lean H2 flames at gas-turbine conditions), Int. J. Hydrogen Energy, under revision."
+    status: not yet published, full reference to come
+case_burner:
+  - role: LES set-up (TFLES, post-processing along the flame)
+    short: Pappa, Bricteux, De Paepe — Appl. Energy Combust. Sci. 26 (2026) 100482
+    full: "A. Pappa, L. Bricteux, W. De Paepe, Flashback prevention in a hydrogen-fueled original micro gas turbine without any combustor redesign: Large-Eddy Simulation verification of a strategy based on 0D/1D predictions, Applications in Energy and Combustion Science 26 (2026) 100482."
+    doi: 10.1016/j.jaecs.2026.100482
+  - role: AMR strategy
+    short: Pappa, Verhaeghe, Bénard, De Paepe, Bricteux — Energy 301 (2024) 131550
+    full: "A. Pappa, A. Verhaeghe, P. Bénard, W. De Paepe, L. Bricteux, Adaptive mesh refinement towards optimized mesh generation for large eddy simulation of turbulent combustion in a typical micro gas turbine combustor, Energy 301 (2024) 131550."
+    doi: 10.1016/j.energy.2024.131550

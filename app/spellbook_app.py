@@ -126,6 +126,23 @@ def copy_box(text, lang=None):
     st.code(text, language=lang, wrap_lines=True)
 
 
+def slider_input(label, lo, hi, value, step, key, fmt=None, help=None):
+    """Slider with a box to type the value by hand; both stay in sync (session_state[key])."""
+    if key not in st.session_state:
+        st.session_state[key] = value
+    v = min(max(st.session_state[key], lo), hi)
+    st.session_state[key + "_s"] = v
+    st.session_state[key + "_n"] = v
+
+    def _sync(src):
+        st.session_state[key] = st.session_state[key + src]
+    a, b = st.columns([3.2, 1], vertical_alignment="bottom")
+    a.slider(label, lo, hi, step=step, key=key + "_s", on_change=_sync, args=("_s",), help=help)
+    b.number_input(label + " (value)", lo, hi, step=step, key=key + "_n", on_change=_sync, args=("_n",),
+                   format=fmt, label_visibility="collapsed")
+    return st.session_state[key]
+
+
 def download_file(path, label=None, key=None, mime="application/octet-stream"):
     path = Path(path)
     if path.exists():
@@ -202,7 +219,17 @@ TOOL_INFO = {
              "used in the T100 and TDI studies (balances, emissions, flame, turbulence, stability, cost).",
         why="Avoids the classic mistakes when comparing with experiments or regulations: wet vs dry emissions, "
             "correction to 15 % O₂, ppm vs mg/Nm³, equivalence ratio from flows, position in the regime diagram.",
-        out="Corrected emissions, φ and excess air, Ka, Da, Re_t and the combustion regime."),
+        out="Corrected emissions, φ and excess air, Ka, Da, Re_t and the regime, flashback indicators (Pa, Pe, "
+            "wall gradient vs critical gradient), S_c/S_L, A/A₀ and I₀, and the searchable library of the "
+            "functions with their formulas."),
+    "cases": dict(
+        what="Two YALES2 test cases with input file, user program, Makefile, Slurm script and post-processing: "
+             "a 2D DNS of a thermo-diffusively unstable lean H₂ flame (REF), and a 2D generic burner in LES with "
+             "dynamic TFLES and AMR (CH₄, or H₂ for flashback).",
+        why="Starting a new case from a working one saves weeks. The DNS is the classic TDI reference; the burner "
+            "contains every ingredient of the T100 LES on a case that runs on a few nodes.",
+        out="The case folders (zip), the reference results of the DNS, the 1D-flame inputs of TFLES for the "
+            "burner, and the post-processing along the flame (S_T/S_L, A_T/A₀, I₀, Pa)."),
     "kinsch_validation": dict(
         what="Computes the H₂/air laminar flame speed and ignition delay time of every mechanism of the Spellbook "
              "and compares them with experiments (flame speeds: Dong, Verhelst, Dayma, Lamoureux; shock-tube "
@@ -291,11 +318,14 @@ def page_home():
              ("flame_tool", "Lean H₂ flames: will they become unstable? Ze, Pe, Le_eff, dispersion relation, "
               "DNS design.", "flametool"),
              ("1D flame", "Any fuel, any mechanism: flame speed, thickness, T_ad and profiles.", "flame"),
-             ("Diagnostics", "Emission corrections, equivalence ratio and combustion regime, without mistakes.",
-              "diag"),
-             ("Mechanism validation", "Which mechanism for H₂? Flame speeds of all of them against experiments.",
-              "kinsch"),
-             ("Kinetic mechanisms", "23 mechanisms in Cantera format to download and inspect.", "schemes")]
+             ("Diagnostics", "Emissions, regime, flashback (Pa), I₀, and the library of every post-processing "
+              "function with its formula.", "diag"),
+             ("Mechanism validation", "Which mechanism for H₂? Flame speeds and ignition delays against "
+              "experiments.", "kinsch"),
+             ("Test cases", "YALES2 cases to start from: 2D DNS of TDI and a 2D burner in LES with TFLES and AMR.",
+              "cases"),
+             ("Kinetic mechanisms", "23 mechanisms in Cantera format to download and inspect.", "schemes"),
+             ("References", "The bibliography of the Spellbook by topic, searchable, in BibTeX.", "refs")]
     for i in range(0, len(tools), 3):
         cols = st.columns(3, gap="medium")
         for col, (t, txt, key) in zip(cols, tools[i:i + 3]):
@@ -304,7 +334,7 @@ def page_home():
                             unsafe_allow_html=True)
                 st.page_link(PAGES[key], label="Open", icon=":material/arrow_forward:")
     st.write("")
-    cite_box(["t100_4dx", "flame_tool", "kinsch_validation", "amr", "modified_cycles"],
+    cite_box(["t100_4dx", "flame_tool", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
              "Using the Spellbook tools or methods in a publication? Please cite")
     st.page_link(PAGES["about"], label="About the Spellbook: research context and funding",
                  icon=":material/info:")
@@ -346,7 +376,7 @@ def page_about():
                 col.image(str(f), width="stretch")
         st.write("")
     st.write("")
-    cite_box(["t100_4dx", "flame_tool", "kinsch_validation", "amr", "modified_cycles"],
+    cite_box(["t100_4dx", "flame_tool", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
              "Using the Spellbook tools or methods in a publication? Please cite")
     st.caption("Text CC BY 4.0, code MIT.")
 
@@ -433,12 +463,13 @@ def page_schemes():
 
 
 # ---- T100
-FUEL_SPECIES = ["CH4", "C2H6", "C3H8", "H2", "CO", "CO2", "N2"]
+FUEL_SPECIES = ["CH4", "C2H6", "C3H8", "H2", "NH3", "CO", "CO2", "N2"]
 FUEL_PRESETS = {
     "100 % CH₄": {"CH4": 100.0},
     "Natural gas": {"CH4": 82.7, "C2H6": 3.18, "C3H8": 0.54, "CO2": 1.14, "N2": 12.44},
     "H₂ / CH₄ blend": None,
     "100 % H₂": {"H2": 100.0},
+    "NH₃ / H₂ 70/30": {"NH3": 70.0, "H2": 30.0},
     "Custom": "custom",
 }
 
@@ -455,7 +486,7 @@ def page_t100():
         preset = st.segmented_control("Fuel", list(FUEL_PRESETS), default="100 % CH₄",
                                       label_visibility="collapsed") or "100 % CH₄"
         if FUEL_PRESETS[preset] is None:
-            xh2 = st.slider("H₂ in the fuel [% vol] (rest CH₄)", 0, 100, 30, 5)
+            xh2 = slider_input("H₂ in the fuel [% vol] (rest CH₄)", 0.0, 100.0, 30.0, 1.0, key="t100_xh2")
             fuel = {"H2": float(xh2), "CH4": 100.0 - xh2}
         elif FUEL_PRESETS[preset] == "custom":
             cols = st.columns(len(FUEL_SPECIES))
@@ -477,13 +508,18 @@ def page_t100():
         mox = a.number_input("Oxidiser mass flow [kg/s]", 0.3, 1.0, 0.8, 0.01)
     with c2, st.container(border=True):
         card_title("Oxidiser dilution")
-        omega = st.slider("Steam Ω, mass fraction in the oxidiser [-]", 0.0, 0.20, 0.0, 0.005)
-        yco2 = st.slider("CO₂ in the air (EGR), mass fraction [-]", 0.0, 0.10, 0.0, 0.005)
+        omega = slider_input("Steam Ω, mass fraction in the oxidiser [-]", 0.0, 0.20, 0.0, 0.005, key="t100_om",
+                             fmt="%.3f")
+        yco2 = slider_input("CO₂ in the air (EGR), mass fraction [-]", 0.0, 0.10, 0.0, 0.005, key="t100_co2",
+                            fmt="%.3f")
     with st.container(border=True):
         card_title("Chemistry")
         a, b, c = st.columns([2, 1.2, 1], vertical_alignment="bottom")
         ms = mechanisms()
-        mech = a.selectbox("Mechanism", ms, index=ms.index("gri30.yaml" if "CH4" in fuel else "ucsd.yaml"))
+        dm = "otomo.yaml" if "NH3" in fuel and "CH4" not in fuel else (
+            "okafor.yaml" if "NH3" in fuel else "gri30.yaml" if "CH4" in fuel else "ucsd.yaml")
+        mech = a.selectbox("Mechanism", ms, index=ms.index(dm), key=f"t100_mech_{dm}",
+                           help="Default: GRI-Mech 3.0 for CH₄, UCSD for H₂, Otomo for NH₃/H₂, Okafor for NH₃/CH₄.")
         transport = b.segmented_control("Transport", ["Mix", "Multi"],
                                         default="Mix" if "CH4" in fuel else "Multi") or "Mix"
         soret = c.toggle("Soret effect", value=(transport == "Multi"), disabled=(transport != "Multi"),
@@ -528,8 +564,9 @@ def page_t100():
     k = st.columns(4)
     k[0].metric("S_L0 [m/s]", f"{sl:.3f}")
     k[1].metric("δ_L [µm]", f"{dl:.0f}")
-    k[2].metric("Pa [-]", f"{pa:.2f}", help="Flashback number: the larger, the closer to flashback in the "
-                "premixing channel (see the book, chapter Combustors, hydrogen and LES).")
+    k[2].metric("Pa [-]", f"{pa:.2f}", help="Flashback number Pa = (V/e)(D_th/S_L²): velocity gradient of the premixing channel over the "
+                "flame rate. The smaller, the closer to flashback: keep it at the level of the CH₄ reference "
+                "(see the book, chapter Combustors, hydrogen and LES).")
     k[3].metric("Exit T [K]", f"{tx:.0f}")
     summ = [l for l in out.splitlines() if re.search(r"ppm|S_L0|thickness|Pa = |Exit T|phi|T_", l)]
     with st.expander("Key results to copy", icon=":material/content_copy:"):
@@ -557,11 +594,12 @@ FT_PRESETS = {"REF · 298 K, 1 bar": (298.0, 1.0), "HT · 800 K, 1 bar": (800.0,
 
 
 @st.cache_data(show_spinner=False, max_entries=32)
-def run_flame_tool(Tu, p_bar, phi, mech, transport, soret, accurate):
+def run_flame_tool(Tu, p_bar, phi, mech, transport, soret, accurate, xnh3=0.0):
     import importlib
     import flame_tool as ft
     ft = importlib.reload(ft)
     ft.KIN_FILE = mech_path(mech)
+    ft.FUEL = f"H2:{100 - xnh3}, NH3:{xnh3}" if xnh3 > 0 else "H2:1"
     ft.TRANSPORT = transport
     ft.SORET = soret
     if not accurate:
@@ -595,9 +633,13 @@ def page_flametool():
                             key=f"ft_T_{preset}")
         p = b.number_input("Pressure [bar]", 0.5, 40.0, p0, 0.5, disabled=not custom, key=f"ft_p_{preset}")
         phi = c.number_input("Equivalence ratio φ [-]", 0.25, 1.0, 0.5, 0.05)
+        xnh3 = slider_input("NH₃ in the fuel [% vol] (rest H₂)", 0.0, 90.0, 0.0, 5.0, key="ft_nh3",
+                            help="H₂/NH₃ blends: the fuel Lewis number is the volume-weighted Σ xᵢ Leᵢ; Pe stays "
+                                 "based on H₂.")
         a, b, c, d = st.columns([2, 1.6, 0.9, 1.3], vertical_alignment="bottom")
         ms = mechanisms()
-        mech = a.selectbox("Mechanism", ms, index=ms.index("burke.yaml"), key="ft_mech")
+        dm = "otomo.yaml" if xnh3 > 0 else "burke.yaml"
+        mech = a.selectbox("Mechanism", ms, index=ms.index(dm), key=f"ft_mech_{dm}")
         tr = b.segmented_control("Transport", ["mixture-averaged", "multicomponent"], default="mixture-averaged",
                                  key="ft_tr") or "mixture-averaged"
         soret = c.toggle("Soret", value=False, disabled=(tr != "multicomponent"), key="ft_soret",
@@ -605,13 +647,15 @@ def page_flametool():
         acc = d.segmented_control("Accuracy", ["Fast", "Converged"], default="Fast", key="ft_acc",
                                   help="Fast: about 10 s, S_L within about 1 %. Converged: mesh convergence to "
                                        "0.2 %, a few minutes.") or "Fast"
-    ok = check_species(mech, ["H2", "O2", "N2", "AR"], "flame_tool (H₂/air flame, Ze by argon substitution)")
+    ok = check_species(mech, ["H2", "O2", "N2", "AR"] + (["NH3"] if xnh3 > 0 else []),
+                       "flame_tool (H₂ or H₂/NH₃ flame, Ze by argon substitution)")
     if st.button("Compute", type="primary", disabled=not ok, icon=":material/play_arrow:", key="ft_go"):
         with st.spinner("Converging the 1D flames (Ze needs a few extra flames)…"):
             try:
                 st.session_state["ft_result"] = run_flame_tool(
-                    Tu, p, phi, mech, tr, bool(soret and tr == "multicomponent"), acc == "Converged") \
-                    + ((Tu, p, phi, mech, tr + (" + Soret" if soret and tr == "multicomponent" else ""), acc),)
+                    Tu, p, phi, mech, tr, bool(soret and tr == "multicomponent"), acc == "Converged", float(xnh3)) \
+                    + ((Tu, p, phi, mech, tr + (" + Soret" if soret and tr == "multicomponent" else ""), acc,
+                        float(xnh3)),)
             except Exception as e:  # noqa: BLE001
                 st.error(f"The flame did not converge: {e}", icon=":material/error:")
                 return
@@ -619,7 +663,9 @@ def page_flametool():
         return
     R, disp, k, om, dns, forc, case = st.session_state["ft_result"]
     st.subheader("Results")
-    st.caption(f"T_u = {case[0]:.0f} K, p = {case[1]:g} bar, φ = {case[2]}, {case[3]}, {case[4]}, {case[5].lower()}")
+    fuel_txt = f"H₂/NH₃ {100 - case[6]:g}/{case[6]:g} % vol" if len(case) > 6 and case[6] > 0 else "H₂"
+    st.caption(f"{fuel_txt}, T_u = {case[0]:.0f} K, p = {case[1]:g} bar, φ = {case[2]}, {case[3]}, {case[4]}, "
+               f"{case[5].lower()}")
     m = st.columns(4)
     m[0].metric("S_L [cm/s]", f"{R['SL'] * 100:.2f}")
     m[1].metric("δ_L [µm]", f"{R['delta_L'] * 1e6:.1f}")
@@ -660,6 +706,31 @@ def page_flametool():
                                 "l_t/δ_L [-]": round(d["lt_over_deltaL"], 3), "u' [m/s]": round(d["u_prime_m_s"], 3),
                                 "u'/S_L [-]": round(d["TI"], 3), "L_x/l_t [-]": round(d["N_lt"], 2)} for d in forc]),
                  hide_index=True, width="stretch")
+    with st.container(border=True):
+        card_title("Turbulent combustion regime of this flame")
+        st.caption("Uses S_L and the diffusive thickness δ = D_th,u/S_L of the flame above (Peters' definitions). "
+                   "Give the turbulence of your burner or of the forcing.")
+        a, b = st.columns(2, gap="large")
+        with a:
+            u_r = slider_input("u'/S_L [-]", 0.1, 200.0, 5.0, 0.1, key="ft_ur", fmt="%.2f")
+        with b:
+            l_r = slider_input("l_t/δ_L [-]", 0.1, 1000.0, 10.0, 0.1, key="ft_lr", fmt="%.2f")
+        dth = R.get("Dth_u", np.nan)
+        d_diff = dth / R["SL"]
+        up, lt = u_r * R["SL"], l_r * R["delta_L"]
+        Ka, Da = float(dg.karlovitz(up, lt, R["SL"], d_diff)), float(dg.damkohler(up, lt, R["SL"], d_diff))
+        k = st.columns(4)
+        k[0].metric("Ka [-]", f"{Ka:.3g}")
+        k[1].metric("Da [-]", f"{Da:.3g}")
+        k[2].metric("Re_t [-]", f"{up * lt / (R['SL'] * d_diff):.0f}")
+        k[3].metric("δ = D_th/S_L [µm]", f"{d_diff * 1e6:.1f}")
+        regime = ("wrinkled / corrugated flamelets" if Ka < 1 else "thin reaction zones" if Ka < 100
+                  else "broken reaction zones")
+        st.info(f"Regime: **{regime}** (u' = {up:.3g} m/s, l_t = {lt * 1e3:.3g} mm)", icon=":material/insights:")
+        if st.button("Use this flame in Diagnostics", icon=":material/arrow_forward:", key="ft_to_dg"):
+            st.session_state.update(dg_up=float(up), dg_lt=float(lt * 1e3), dg_sl=float(R["SL"]), dg_dth=float(dth),
+                                    dg_src=f"flame_tool: {fuel_txt}, {case[0]:.0f} K, {case[1]:g} bar, φ = {case[2]}")
+            st.switch_page(PAGES["diag"])
     txt = (f"T_u = {case[0]:.0f} K, p = {case[1]:g} bar, phi = {case[2]}, {case[3]}, {case[4]}\n"
            f"S_L = {R['SL']:.5f} m/s, delta_L = {R['delta_L'] * 1e6:.2f} um, sigma = {R['sigma']:.3f}, "
            f"T_ad = {R['Tad']:.1f} K\nZe = {R['Ze']:.3f}, Pe = {R['Pe']:.4f}, Le_eff = {R['Le_eff']:.4f}, "
@@ -756,13 +827,55 @@ def page_flame():
 
 
 # ---- diagnostics
+@st.cache_data(show_spinner=False)
+def diagnostics_catalogue():
+    """Functions of tools/diagnostics/diagnostics.py with their section, signature and docstring."""
+    import ast
+    src = (ROOT / "tools" / "diagnostics" / "diagnostics.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    sections, rows = [], []
+    for line in src.splitlines():
+        m = re.match(r"# =+ (\d+)\. (.+)", line)
+        if m:
+            sections.append((src.splitlines().index(line) + 1, f"{m.group(1)}. {m.group(2).strip()}"))
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and not node.name.startswith("_"):
+            sec = [t for ln, t in sections if ln < node.lineno]
+            args = ", ".join(a.arg for a in node.args.args)
+            rows.append(dict(section=sec[-1] if sec else "", name=node.name, signature=f"{node.name}({args})",
+                             doc=ast.get_docstring(node) or ""))
+    return rows
+
+
+def diagnostics_library():
+    rows = diagnostics_catalogue()
+    st.markdown(f"**{len(rows)} functions** of `tools/diagnostics/diagnostics.py`, the post-processing library of the "
+                "Spellbook (numpy only; h5py optional for YALES2 dumps). The book lists them with their formulas "
+                "(chapter Diagnostics). Run `python diagnostics.py --demo` for the self-checks.")
+    a, b = st.columns([2, 1.3])
+    q = a.text_input("Search (name, quantity, formula)", key="lib_q", placeholder="e.g. flame surface, Ka, PSD, NOx")
+    secs = ["All sections"] + sorted({r["section"] for r in rows}, key=lambda t: int(t.split(".")[0]) if t else 0)
+    sec = b.selectbox("Section", secs, key="lib_sec")
+    sel = [r for r in rows if (sec == "All sections" or r["section"] == sec)
+           and (not q or q.lower() in (r["name"] + r["doc"]).lower())]
+    st.caption(f"{len(sel)} function(s)")
+    for r in sel:
+        with st.expander(f"{r['name']}  ·  {r['section']}"):
+            copy_box(f"import diagnostics as dg\ndg.{r['signature']}", "python")
+            st.markdown(r["doc"].replace("\n", "  \n"))
+    download_file(ROOT / "tools" / "diagnostics" / "diagnostics.py", "Download diagnostics.py", key="lib_dl",
+                  mime="text/x-python")
+
+
 def page_diagnostics():
-    header("Diagnostics", "Calculators for the everyday conversions of combustion post-processing.",
+    header("Diagnostics", "Calculators for the everyday conversions of combustion post-processing, and the library "
+           "of every post-processing function of the Spellbook.",
            eyebrow="Tool · diagnostics")
     about("diagnostics")
     download_tool("diagnostics")
     st.write("")
-    t1, t2, t3 = st.tabs(["Emissions", "Equivalence ratio", "Combustion regime"])
+    t1, t2, t3, t4, t5, t6 = st.tabs(["Emissions", "Equivalence ratio", "Combustion regime", "Flashback",
+                                      "Flame surface and I₀", "Library"])
     with t1, st.container(border=True):
         c = st.columns(4)
         x = c[0].number_input("Measured species [ppm, wet]", 0.0, 1e5, 25.0)
@@ -792,11 +905,17 @@ def page_diagnostics():
         k[2].metric("Excess air E [-]", f"{E:.2f}")
         copy_box(f"{fu}: s = {s:.4f}, phi = {phi:.4f}, excess air = {E:.3f}")
     with t3, st.container(border=True):
+        for k_, v_ in dict(dg_up=10.0, dg_lt=5.0, dg_sl=0.26, dg_dth=9e-5).items():
+            st.session_state.setdefault(k_, v_)
+        if st.session_state.get("dg_src"):
+            st.info(f"Values from {st.session_state['dg_src']}. Edit them freely.", icon=":material/link:")
+        else:
+            st.caption("Type your values, or compute a flame in flame_tool and press “Use this flame in Diagnostics”.")
         c = st.columns(4)
-        up = c[0].number_input("u' [m/s]", 0.01, 500.0, 10.0)
-        lt = c[1].number_input("l_t [mm]", 0.001, 1000.0, 5.0) * 1e-3
-        sl = c[2].number_input("S_L [m/s]", 0.001, 20.0, 0.26)
-        dth = c[3].number_input("D_th of the fresh gas [m²/s]", 1e-7, 1e-2, 9e-5, format="%.2e")
+        up = c[0].number_input("u' [m/s]", 0.0001, 500.0, key="dg_up", format="%.4g")
+        lt = c[1].number_input("l_t [mm]", 0.0001, 1000.0, key="dg_lt", format="%.4g") * 1e-3
+        sl = c[2].number_input("S_L [m/s]", 0.001, 50.0, key="dg_sl", format="%.4g")
+        dth = c[3].number_input("D_th of the fresh gas [m²/s]", 1e-7, 1e-2, key="dg_dth", format="%.3e")
         d = dth / sl
         Ka, Da = float(dg.karlovitz(up, lt, sl, d)), float(dg.damkohler(up, lt, sl, d))
         k = st.columns(3)
@@ -823,6 +942,53 @@ def page_diagnostics():
         ax.set_xlabel("l_t / δ [-]")
         ax.set_ylabel("u' / S_L [-]")
         fig_out(fig)
+    with t4, st.container(border=True):
+        st.caption("Premixing channel or injector of gap (or diameter) e and bulk velocity V. Flame values: "
+                   "flame_tool, 1D flame or T100 pages.")
+        c = st.columns(4)
+        V = c[0].number_input("Bulk velocity V [m/s]", 0.1, 500.0, 15.0, key="fb_V")
+        e = c[1].number_input("Gap e (or D) [mm]", 0.01, 500.0, 10.0, key="fb_e") * 1e-3
+        slf = c[2].number_input("S_L [m/s] ", 0.001, 50.0, 1.21, key="fb_sl", format="%.4g")
+        a_u = c[3].number_input("D_th of the fresh gas [m²/s] ", 1e-7, 1e-2, 3.41e-5, key="fb_dth", format="%.3e")
+        c = st.columns(3)
+        nu = c[0].number_input("ν of the fresh gas [m²/s]", 1e-7, 1e-2, 2.45e-5, key="fb_nu", format="%.3e")
+        peq = c[1].number_input("Quenching Péclet Pe_q [-]", 1.0, 100.0, 8.0, key="fb_peq")
+        ST = c[2].number_input("Turbulent flame speed S_T [m/s] (optional)", 0.0, 500.0, 0.0, key="fb_st")
+        Pa = dg.pappa_number(V, e, a_u, slf)
+        Re = V * e / nu
+        gw = dg.wall_velocity_gradient_pipe(V, e, nu=nu)
+        gc = dg.critical_velocity_gradient(slf, a_u, Pe_q=peq)
+        k = st.columns(4)
+        k[0].metric("Pa = (V/e)(D_th/S_L²) [-]", f"{Pa:.4g}", help="Flashback number of the T100 studies: the "
+                    "smaller, the closer to flashback. Compare with a reference case that does not flash back.")
+        k[1].metric("Pe = S_L e/D_th [-]", f"{dg.flashback_peclet(slf, e, a_u):.0f}")
+        k[2].metric("Wall gradient / g_c [-]", f"{gw / gc:.3g}", help="Lewis & von Elbe: boundary-layer "
+                    "flashback if < 1. Pipe formula (laminar 8U/D or Blasius).")
+        k[3].metric("U/S_T [-]", f"{V / ST:.3g}" if ST > 0 else "–", help="Core-flow flashback possible if < 1.")
+        verdict = "boundary-layer flashback likely" if gw < gc else "no boundary-layer flashback expected"
+        st.info(f"Re = {Re:.0f}, wall gradient {gw:.3g} 1/s, critical gradient {gc:.3g} 1/s: **{verdict}** "
+                f"(order of magnitude: Pe_q depends on the wall and the fuel).", icon=":material/insights:")
+        copy_box(f"V = {V:g} m/s, e = {e * 1e3:g} mm, S_L = {slf:g} m/s, D_th = {a_u:.3e} m2/s\n"
+                 f"Pa = {Pa:.4g}, Pe = {dg.flashback_peclet(slf, e, a_u):.0f}, Re = {Re:.0f}\n"
+                 f"g_wall = {gw:.4g} 1/s, g_c = {gc:.4g} 1/s (Pe_q = {peq:g}) -> {verdict}")
+    with t5, st.container(border=True):
+        st.caption("Classic DNS/LES quantities: consumption speed, flame surface and stretch factor.")
+        c = st.columns(4)
+        Sc = c[0].number_input("S_c or S_T [m/s]", 0.0001, 500.0, 1.3755, key="i0_sc", format="%.4g")
+        slx = c[1].number_input("S_L [m/s]  ", 0.0001, 50.0, 0.521, key="i0_sl", format="%.4g")
+        A = c[2].number_input("Flame surface A (or length in 2D)", 1e-9, 1e9, 2.22, key="i0_a", format="%.4g")
+        A0 = c[3].number_input("Reference surface A₀", 1e-9, 1e9, 1.0, key="i0_a0", format="%.4g")
+        I0 = (Sc / slx) / (A / A0)
+        k = st.columns(3)
+        k[0].metric("S_c/S_L [-]", f"{Sc / slx:.3f}")
+        k[1].metric("A/A₀ [-]", f"{A / A0:.3f}")
+        k[2].metric("I₀ = (S_c/S_L)/(A/A₀) [-]", f"{I0:.3f}")
+        st.latex(r"S_c = -\frac{1}{\rho_u Y_{F,u} A_0}\int_V \dot\omega_F\,\mathrm{d}V,\qquad "
+                 r"I_0 = \frac{S_c/S_L}{A/A_0}")
+        st.caption("I₀ > 1: the flame burns faster per unit surface than the flat flame (thermo-diffusive "
+                   "enhancement); I₀ ≈ 1: the gain comes from the surface only. Default values: test case 1 (REF).")
+    with t6:
+        diagnostics_library()
 
 
 IDT_FUELS = ["H2", "CH4", "NH3", "CO"]
@@ -1032,6 +1198,133 @@ def page_claude():
                "assistant.")
 
 
+# ---- test cases
+def page_cases():
+    header("Test cases", "Two YALES2 cases to start from: a 2D DNS of thermo-diffusive instabilities and a 2D "
+           "generic burner in LES with TFLES and AMR.", eyebrow="YALES2 · cases")
+    about("cases")
+    t1, t2 = st.tabs(["1 · 2D DNS of TDI (REF)", "2 · 2D generic burner (LES)"])
+    c1 = ROOT / "cases" / "2d_dns_tdi_ref"
+    c2 = ROOT / "cases" / "2d_generic_burner"
+    with t1:
+        cite_box("case_tdi_dns", "If you use this case or its results, please cite")
+        st.markdown("Flat lean H₂/air flame (φ = 0.5, 298 K, 1 atm, Burke, mixture-averaged transport) against a "
+                    "uniform inflow in a periodic box of 211 δ_L, 3000 × 3000 cells (Δx ≈ δ_L/14). Thermo-diffusive "
+                    "instabilities break the front into cells.")
+        img = c1 / "examples" / "tdi_REF_example.png"
+        if img.exists():
+            st.image(str(img), width="stretch")
+        csv_ = c1 / "examples" / "tdi_series_REF.csv"
+        if csv_.exists():
+            df = pd.read_csv(csv_)
+            k = st.columns(3)
+            for col, (c, lab) in zip(k, (("Sc_over_SL", "S_c/S_L [-]"), ("A_over_A0", "A/A₀ [-]"), ("I0", "I₀ [-]"))):
+                col.metric(lab, f"{df[c].mean():.2f} ± {df[c].std():.2f}")
+            st.caption("Mean ± std over 15 dumps, t/τ_L = 68–95; S_L = 0.521 m/s, δ_L = 428 µm (flame_tool). "
+                       "Unpublished results (paper under revision).")
+        copy_box("make -j && sbatch run_slurm.sh\n"
+                 "python post/tdi_post.py dump --SL 0.521 --dL 428e-6 --Tad 1644", "bash")
+        st.download_button("Download the case (zip)", zip_folder(c1), file_name="2d_dns_tdi_ref.zip",
+                           mime="application/zip", key="zip_c1", icon=":material/download:")
+    with t2:
+        cite_box("case_burner", "If you use this case, please cite")
+        st.markdown("Premixed duct (h = 10 mm, U = 15 m/s) opening into a chamber (H = 40 mm) at T100 main-stage "
+                    "conditions (865 K, 4 bar). LES with dynamic Smagorinsky, dynamic TFLES and dynamic AMR on the "
+                    "flame sensor. **Not run yet**: check the keywords with your YALES2 version.")
+        cards = {}
+        for f in ("CH4", "H2"):
+            fp = c2 / "examples" / f"case_card_{f}.json"
+            if fp.exists():
+                cards[f] = json.loads(fp.read_text())
+        if cards:
+            rows = []
+            for lab, key, fmt in (("S_L [m/s]", "S_L", "{:.3f}"), ("δ_L [mm]", "delta_L", "{:.4f}"),
+                                  ("T_ad [K]", "T_ad", "{:.0f}"), ("ω_c,max [kg/m³/s]", "omega_c_max", "{:.0f}"),
+                                  ("Thickening F [-]", "F_tfles", "{:.1f}"), ("Re_h [-]", "Re_h", "{:.0f}"),
+                                  ("U/S_L [-]", "U_over_SL", "{:.2f}"), ("Pa [-]", "Pa", "{:.4f}"),
+                                  ("Wall gradient [1/s]", "g_wall_laminar", "{:.0f}"),
+                                  ("Critical gradient g_c [1/s]", "g_c_estimate", "{:.3g}")):
+                rows.append({"Quantity": lab, **{f"{f} (φ = {c['phi']})": fmt.format(c[key]) for f, c in cards.items()}})
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+            st.caption("From make_case.py (Cantera 1D flame, DRM19 for CH₄, Burke for H₂). The H₂ case is meant to "
+                       "flash back: Pa 19 times below the CH₄ case.")
+        img = c2 / "examples" / "demo_burner_post.png"
+        if img.exists():
+            with st.expander("Post-processing along the flame (demo on a synthetic flame)", icon=":material/insights:"):
+                st.image(str(img), width="stretch")
+        copy_box("python make_case.py                       # CH4, 865 K, 4 bar\n"
+                 "python make_case.py --fuel H2 --phi 0.4   # flashback exercise\n"
+                 "make -j && sbatch run_slurm.sh\n"
+                 "python post/burner_post.py dump           # S_T/S_L, A_T/A0, I0 per slab, Pa, regime", "bash")
+        st.download_button("Download the case (zip)", zip_folder(c2), file_name="2d_generic_burner.zip",
+                           mime="application/zip", key="zip_c2", icon=":material/download:")
+
+
+# ---- references
+@st.cache_data(show_spinner=False)
+def bib_entries():
+    """Parse bib/all.bib (simple parser for the generated file) and the topic of each key."""
+    out = []
+    for txt in re.split(r"\n(?=@)", (ROOT / "bib" / "all.bib").read_text(encoding="utf-8")):
+        m = re.match(r"@(\w+)\{([^,]+),", txt.strip())
+        if not m:
+            continue
+        def field(n):
+            r = re.search(rf"\n\s*{n} = \{{(.*)\}},?\s*(?=\n)", txt)
+            return re.sub(r"[{}]", "", r.group(1)) if r else ""
+        out.append(dict(key=m.group(2), type=m.group(1), title=field("title"), author=field("author"),
+                        year=field("year"), venue=field("journal") or field("booktitle") or field("school"),
+                        doi=field("doi"), raw=txt.strip()))
+    topics = {}
+    for f in sorted((ROOT / "bib" / "topics").glob("*.bib")):
+        for k in re.findall(r"@\w+\{([^,]+),", f.read_text(encoding="utf-8")):
+            topics.setdefault(k, []).append(f.stem.replace("-", " ").capitalize())
+    own = set(re.findall(r"@\w+\{([^,]+),", (ROOT / "bib" / "pappa_publications.bib").read_text(encoding="utf-8")))
+    for e in out:
+        e["topics"] = topics.get(e["key"], [])
+        e["own"] = e["key"] in own
+    return out
+
+
+def page_references():
+    header("References", "The bibliography behind the Spellbook, sorted by topic, in BibTeX.",
+           eyebrow="Spellbook · bibliography")
+    E = bib_entries()
+    st.markdown(f"**{len(E)} references** from the Zotero library of the author, deduplicated and sorted by topic "
+                "(automatic sorting on the titles: check an entry before citing it). References only, no PDFs.")
+    a, b, c = st.columns([2, 1.4, 1], vertical_alignment="bottom")
+    q = a.text_input("Search (title, author, year, key)", key="ref_q")
+    tops = ["All topics"] + sorted({t for e in E for t in e["topics"]})
+    top = b.selectbox("Topic", tops, key="ref_top")
+    own = c.toggle("Only A. Pappa", key="ref_own", help="Publications of the author of the Spellbook")
+    sel = [e for e in E if (top == "All topics" or top in e["topics"]) and (not own or e["own"])
+           and (not q or q.lower() in " ".join((e["title"], e["author"], e["year"], e["key"])).lower())]
+    sel.sort(key=lambda e: e["year"], reverse=True)
+    st.caption(f"{len(sel)} reference(s)")
+    def short(au):
+        names = [n.strip() for n in au.split(" and ") if n.strip()]
+        first = names[0].split(",")[0] if names else ""
+        return first + (" et al." if len(names) > 2 else f" & {names[1].split(',')[0]}" if len(names) == 2 else "")
+    df = pd.DataFrame([{"Year": e["year"], "Authors": short(e["author"]), "Title": e["title"], "Venue": e["venue"],
+                        "DOI": f"https://doi.org/{e['doi']}" if e["doi"] else "", "Key": e["key"]} for e in sel])
+    if len(df):
+        st.dataframe(df, hide_index=True, width="stretch",
+                     column_config={"DOI": st.column_config.LinkColumn("DOI", display_text="doi ↗")})
+        with st.expander(f"BibTeX of the {len(sel)} selected reference(s)", icon=":material/content_copy:"):
+            copy_box("\n\n".join(e["raw"] for e in sel[:300]), "latex")
+    st.subheader("Download")
+    k = st.columns(3)
+    with k[0]:
+        download_file(ROOT / "bib" / "all.bib", "All references (all.bib)", key="bib_all", mime="text/plain")
+    with k[1]:
+        download_file(ROOT / "bib" / "pappa_publications.bib", "Publications of A. Pappa", key="bib_own",
+                      mime="text/plain")
+    with k[2]:
+        tsel = st.selectbox("Topic file", sorted(p.stem for p in (ROOT / "bib" / "topics").glob("*.bib")),
+                            key="bib_tsel", label_visibility="collapsed")
+        download_file(ROOT / "bib" / "topics" / f"{tsel}.bib", f"{tsel}.bib", key="bib_topic", mime="text/plain")
+
+
 # ------------------------------------------------------------------ navigation
 PAGES = {
     "home": st.Page(page_home, title="Home", icon=":material/home:", default=True),
@@ -1045,9 +1338,13 @@ PAGES = {
     "claude": st.Page(page_claude, title="Claude note", icon=":material/smart_toy:", url_path="claude"),
     "about": st.Page(page_about, title="About", icon=":material/info:", url_path="about"),
     "kinsch": st.Page(page_kinsch, title="Mechanism validation", icon=":material/fact_check:", url_path="validation"),
+    "cases": st.Page(page_cases, title="Test cases", icon=":material/deployed_code:", url_path="cases"),
+    "refs": st.Page(page_references, title="References", icon=":material/library_books:", url_path="references"),
 }
-nav = st.navigation({"Spellbook": [PAGES["home"], PAGES["reference"], PAGES["schemes"], PAGES["claude"], PAGES["about"]],
-                     "Tools": [PAGES["t100"], PAGES["flametool"], PAGES["flame"], PAGES["diag"], PAGES["kinsch"]]})
+nav = st.navigation({"Spellbook": [PAGES["home"], PAGES["reference"], PAGES["schemes"], PAGES["refs"], PAGES["claude"],
+                                   PAGES["about"]],
+                     "Tools": [PAGES["t100"], PAGES["flametool"], PAGES["flame"], PAGES["diag"], PAGES["kinsch"],
+                               PAGES["cases"]]})
 with st.sidebar:
     download_file(BOOK, "The book (PDF)", key="side_book", mime="application/pdf")
     st.caption("Alessio Pappa · MIT licence")

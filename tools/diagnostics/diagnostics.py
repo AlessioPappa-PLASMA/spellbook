@@ -19,6 +19,15 @@ Contents (see the Spellbook, chapter "Diagnostics"):
                        pope_criterion, subgrid_damkohler, y_plus, swirl_number
   6. Stability ....... fluctuation_level, dominant_frequency
   7. Cost ............ reduced_computational_time, cpu_hours
+  8. Flame front (DNS)  heat_release_rate, front_contour, consumption_speed_2d, front_speed_from_budget,
+                       front_height, front_spectrum, curvature_2d, tangential_strain_2d, flame_stretch_2d,
+                       conditional_mean, vorticity_budget_2d, integral_length_periodic, band_turbulence,
+                       inverse_peclet_local
+  9. LES burners ..... regime_from_fields, takeno_index, resolved_tke_fraction, wrinkling_tfles,
+                       turbulent_flame_speed_slabs, flame_surface_slabs, welch_psd
+ 10. Flashback ....... flashback_peclet, critical_velocity_gradient, wall_velocity_gradient_pipe, pappa_number,
+                        flashback_margin
+ 11. YALES2 dumps .... yales2_structured_grid, to_grid, yales2_read (optional, need h5py)
 """
 import argparse
 import numpy as np
@@ -267,11 +276,229 @@ def cpu_hours(rct, n_nodes, n_iterations):
     return rct * n_nodes * n_iterations / 3600.0
 
 
+
+# ============================================================ 8. Flame front on 2D grids (DNS)
+def heat_release_rate(source_terms, h_formation_molar, W_species):
+    """omega_T [W/m3] = - sum_k omega_k [kg/m3/s] * h_f,k [J/mol] / W_k [kg/mol] (source_terms: (..., nspecies))."""
+    st = np.asarray(source_terms)
+    return -np.sum(st * (np.asarray(h_formation_molar) / np.asarray(W_species)), axis=-1)
+
+
+def front_contour(x, y, c, level=0.5):
+    """Iso-line c = level on a structured 2D field c[ny, nx]. Returns (length, mean height, y_min, y_max, segments).
+    The mean height is length-weighted (the 'position of the front')."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    cs = plt.contour(x, y, c, [level]); segs = [np.asarray(s) for s in cs.allsegs[0] if len(s) > 1]; plt.close()
+    L = sum(np.hypot(np.diff(s[:, 0]), np.diff(s[:, 1])).sum() for s in segs)
+    ym = sum((np.hypot(np.diff(s[:, 0]), np.diff(s[:, 1])) * 0.5 * (s[1:, 1] + s[:-1, 1])).sum() for s in segs)
+    ys = np.concatenate([s[:, 1] for s in segs]) if segs else np.array([np.nan])
+    return L, (ym / L if L else np.nan), ys.min(), ys.max(), segs
+
+
+def consumption_speed_2d(omega_fuel, dx, dy, rho_u, Y_fuel_u, width):
+    """S_c of a 2D flame on a uniform grid: -int int omega_F dx dy / (rho_u Y_F,u L_x)."""
+    I = np.trapezoid(np.trapezoid(np.asarray(omega_fuel), dx=dx, axis=1), dx=dy, axis=0)
+    return -I / (rho_u * Y_fuel_u * width)
+
+
+def front_speed_from_budget(rho_in, v_in, rho_out, v_out, rho_u, rho_b):
+    """Speed of the front relative to the domain from the mass budget: (flux_out - flux_in)/(rho_u - rho_b).
+    S_c ~ u_in + v_front gives a check of the integral of omega that is independent of the chemistry."""
+    f_in, f_out = np.mean(np.asarray(rho_in) * v_in), np.mean(np.asarray(rho_out) * v_out)
+    return (f_out - f_in) / (rho_u - rho_b)
+
+
+def front_height(c, y, dy):
+    """Height of the front in each column h(x) = L_y - sum_y c dy (c = 0 fresh at the inlet y[0], 1 burnt)."""
+    return (y[-1] - y[0]) - np.asarray(c).sum(axis=0) * dy
+
+
+def front_spectrum(h, n_modes=80):
+    """Amplitudes of the Fourier modes of h(x) (periodic direction): growth of the TDI cells, dominant wavelength."""
+    H = np.fft.rfft(np.asarray(h) - np.mean(h)) / len(h) * 2
+    return np.abs(H[1:n_modes + 1])
+
+
+def curvature_2d(c, dx):
+    """Curvature of the iso-lines of c: kappa = -div(n), n = grad c/|grad c| (pointing to the burnt gas).
+    kappa > 0: front convex towards the fresh gas (the bulges that burn faster in lean H2)."""
+    cy, cx = np.gradient(c, dx); g = np.hypot(cx, cy) + 1e-30; nx, ny = cx / g, cy / g
+    return -(np.gradient(nx, dx, axis=1) + np.gradient(ny, dx, axis=0))
+
+
+def tangential_strain_2d(u, v, c, dx):
+    """Tangential strain rate a_t = div_t(u) = div(u) - n.grad(u).n on the iso-lines of c [1/s]."""
+    cy, cx = np.gradient(c, dx); g = np.hypot(cx, cy) + 1e-30; nx, ny = cx / g, cy / g
+    uy, ux = np.gradient(u, dx); vy, vx = np.gradient(v, dx)
+    return (ux + vy) - (nx * nx * ux + nx * ny * (uy + vx) + ny * ny * vy)
+
+
+def flame_stretch_2d(u, v, c, dx, S_L):
+    """Stretch K = a_t + S_d kappa with the displacement speed approximated by S_L [1/s] (Ka_flame = K delta/S_L)."""
+    return tangential_strain_2d(u, v, c, dx) + S_L * curvature_2d(c, dx)
+
+
+def conditional_mean(x, cond, edges, n_min=20):
+    """Mean of x in bins of cond (e.g. omega or flux conditioned on curvature or on c). Returns centres, means, counts."""
+    x, cond = np.ravel(x), np.ravel(cond); idx = np.digitize(cond, edges) - 1
+    m = [x[idx == i].mean() if (idx == i).sum() >= n_min else np.nan for i in range(len(edges) - 1)]
+    return 0.5 * (edges[1:] + edges[:-1]), np.array(m), np.bincount(idx[(idx >= 0) & (idx < len(edges) - 1)],
+                                                                    minlength=len(edges) - 1)
+
+
+def vorticity_budget_2d(u, v, rho, p, mu, dx, dy):
+    """Terms of the 2D vorticity equation [1/s2]: dilatation -w div(u), baroclinic (grad rho x grad p)/rho^2,
+    viscous curl(div(tau)/rho). Shows where the flame creates or destroys vorticity."""
+    ux = np.gradient(u, dx, axis=1); uy = np.gradient(u, dy, axis=0); vx = np.gradient(v, dx, axis=1); vy = np.gradient(v, dy, axis=0)
+    w = vx - uy; div = ux + vy
+    rx, ry = np.gradient(rho, dx, axis=1), np.gradient(rho, dy, axis=0); px, py = np.gradient(p, dx, axis=1), np.gradient(p, dy, axis=0)
+    txx = mu * (2 * ux - 2 / 3 * div); tyy = mu * (2 * vy - 2 / 3 * div); txy = mu * (uy + vx)
+    fx = (np.gradient(txx, dx, axis=1) + np.gradient(txy, dy, axis=0)) / rho
+    fy = (np.gradient(txy, dx, axis=1) + np.gradient(tyy, dy, axis=0)) / rho
+    return dict(vorticity=w, dilatation=-w * div, baroclinic=(rx * py - ry * px) / rho ** 2,
+                viscous=np.gradient(fy, dx, axis=1) - np.gradient(fx, dy, axis=0))
+
+
+def integral_length_periodic(rows, dx):
+    """Integral length along a periodic direction: int R(r)/R(0) dr up to the first zero; rows = fluctuations (n, nx)."""
+    P = (np.abs(np.fft.rfft(rows, axis=1)) ** 2).mean(axis=0); R = np.fft.irfft(P, n=rows.shape[1]); R = R / R[0]
+    half = R[:rows.shape[1] // 2]; z = np.where(half <= 0)[0]; n = z[0] if len(z) else len(half)
+    return float(np.trapezoid(half[:n], dx=dx)) if n > 1 else 0.0
+
+
+def band_turbulence(Ux, Uy, i0, i1, dx):
+    """u'_eff = sqrt((u'^2 + v'^2)/2) and integral length in the band of rows [i0, i1) (fluctuations about the row mean)."""
+    ux = Ux[i0:i1] - Ux[i0:i1].mean(axis=1, keepdims=True); uy = Uy[i0:i1] - Uy[i0:i1].mean(axis=1, keepdims=True)
+    return float(np.sqrt(0.5 * ((ux ** 2).mean() + (uy ** 2).mean()))), 0.5 * (integral_length_periodic(ux, dx)
+                                                                               + integral_length_periodic(uy, dx))
+
+
+def inverse_peclet_local(conv, diff):
+    """Ratio of the conditioned maxima |diffusion| / |convection| of the fuel transport across the front: the local 1/Pe
+    of the flame (>~ 1: diffusion controls the front, the TDI regime)."""
+    return np.nanmax(np.abs(diff)) / np.nanmax(np.abs(conv))
+
+
+# ============================================================ 9. LES of burners and combustors
+def regime_from_fields(lt_over_delta, u_over_SL, ka_limit=100.0):
+    """Per-point Ka = (l_t/delta)^-1/2 (u'/S_L)^3/2 and the share of the flame in the broken-reaction zone (Ka > 100)."""
+    Ka = np.asarray(lt_over_delta) ** -0.5 * np.asarray(u_over_SL) ** 1.5
+    return Ka, 100.0 * np.mean(Ka > ka_limit)
+
+
+def takeno_index(grad_Y_fuel, grad_Y_ox):
+    """Flame index (Takeno) G = grad Y_F . grad Y_O / |..||..|: +1 premixed, -1 diffusion (arrays (..., 3))."""
+    a, b = np.asarray(grad_Y_fuel), np.asarray(grad_Y_ox)
+    return np.sum(a * b, axis=-1) / (np.linalg.norm(a, axis=-1) * np.linalg.norm(b, axis=-1) + 1e-30)
+
+
+def resolved_tke_fraction(k_res, k_sgs):
+    """Pope criterion M = k_res/(k_res+k_sgs): > 0.8 for a well-resolved LES (alias of pope_criterion)."""
+    return pope_criterion(k_res, k_sgs)
+
+
+def wrinkling_tfles(E):
+    """Subgrid wrinkling of the dynamic TFLES: the efficiency E (Charlette) is the unresolved A_T/A of the filtered front."""
+    return np.asarray(E)
+
+
+def turbulent_flame_speed_slabs(z, omega_fuel, volume, rho_u, Y_fuel_u, A0_slab, edges):
+    """S_T(z) along the flame: in each slab [edges_i, edges_i+1) of the flame axis,
+    S_T = -sum(omega_F dV)/(rho_u Y_F,u A0_slab). A0_slab = area of the mean flame surface in the slab.
+    Gives S_T/S_L^0 along the flame as in the AECS 2026 paper."""
+    z = np.ravel(z); q = np.ravel(omega_fuel) * np.ravel(volume); idx = np.digitize(z, edges) - 1
+    out = np.array([-q[idx == i].sum() for i in range(len(edges) - 1)])
+    return out / (rho_u * Y_fuel_u * np.asarray(A0_slab))
+
+
+def flame_surface_slabs(seg_points, seg_weights, edges, axis=0):
+    """Flame surface in slabs from iso-line segments (2D, per unit depth): seg_points (n, 2) mid-points,
+    seg_weights = segment length x TFLES efficiency (subgrid wrinkling). Sum per slab -> A_T(z); A_T/A0 with A0 the
+    mean front surface in the same slab; I0 = (S_T/S_L)/(A_T/A0)."""
+    z = np.asarray(seg_points)[:, axis]; idx = np.digitize(z, edges) - 1; w = np.asarray(seg_weights)
+    return np.array([w[idx == i].sum() for i in range(len(edges) - 1)])
+
+
+def welch_psd(signal, fs, nperseg=None):
+    """Power spectral density (Welch, Hann windows, 50 % overlap), numpy only. Returns f [Hz], PSD [unit^2/Hz]."""
+    x = np.asarray(signal, float) - np.mean(signal); n = nperseg or min(len(x), 1024); step = n // 2
+    win = np.hanning(n); scale = fs * (win ** 2).sum(); segs = [x[i:i + n] for i in range(0, len(x) - n + 1, step)]
+    P = np.mean([np.abs(np.fft.rfft(s * win)) ** 2 for s in segs], axis=0) / scale; P[1:-1] *= 2
+    return np.fft.rfftfreq(n, 1 / fs), P
+
+
+# ============================================================ 10. Flashback
+def flashback_peclet(S_L, d, alpha_u):
+    """Flame Peclet number Pe = S_L d / alpha_u with d the burner (or injector) size: quenching distance ~ Pe = O(40)
+    for a wall; low Pe flames sit close to walls and are prone to boundary-layer flashback."""
+    return S_L * d / alpha_u
+
+
+def critical_velocity_gradient(S_L, alpha_u, Pe_q=None, d_q=None):
+    """Lewis & von Elbe critical gradient g_c [1/s] for boundary-layer flashback. With a quenching distance d_q
+    (or a quenching Peclet Pe_q = S_L d_q/alpha): g_c = S_L/d_q. Default: g_c ~ S_L^2/alpha (d_q ~ alpha/S_L).
+    Flashback if the wall velocity gradient du/dy|_w < g_c."""
+    if d_q is None:
+        d_q = (Pe_q or 1.0) * alpha_u / S_L
+    return S_L / d_q
+
+
+def wall_velocity_gradient_pipe(U_bulk, D, Re=None, nu=None):
+    """Wall velocity gradient of a pipe flow: laminar 8 U/D; turbulent tau_w/mu with Blasius f = 0.316 Re^-1/4
+    (pass Re or nu). Compare with critical_velocity_gradient."""
+    Re = Re if Re is not None else (U_bulk * D / nu if nu else None)
+    if Re is None or Re < 2300:
+        return 8 * U_bulk / D
+    f = 0.316 * Re ** -0.25
+    return f / 8 * U_bulk ** 2 / (nu if nu else U_bulk * D / Re)
+
+
+def pappa_number(V, e, D_th, S_L):
+    """Flashback number Pa = (V/e) (D_th / S_L^2) of the T100 studies (Pappa et al., IJHE 2025): velocity gradient of the
+    premixing channel (bulk velocity V, gap e) over the flame rate S_L^2/D_th. The smaller Pa, the closer to flashback:
+    keep Pa at the level of a reference case that is known not to flash back (the CH4 case of the same burner)."""
+    return V / e * D_th / S_L ** 2
+
+
+def flashback_margin(U_injector, S_T):
+    """Core-flow flashback margin U/S_T: < 1 means the flame can propagate upstream in the injector core."""
+    return U_injector / S_T
+
+
+# ============================================================ 11. Reading YALES2 HDF5 dumps (optional, needs h5py)
+def yales2_structured_grid(mesh_file):
+    """Index mapping of a CART (structured) YALES2 mesh: returns dict(ix, iy, xg, yg, dx, dy).
+    Usage: G = to_grid(values, M). Needs h5py. Dataset names are those of the dump (Coordinates/XYZ)."""
+    import h5py
+    with h5py.File(mesh_file, "r") as f:
+        xyz = np.array(f["Coordinates/XYZ"]).reshape(-1, 3)
+    x, y = xyz[:, 0], xyz[:, 1]; nx, ny = len(np.unique(np.round(x, 12))), len(np.unique(np.round(y, 12)))
+    dx, dy = (x.max() - x.min()) / (nx - 1), (y.max() - y.min()) / (ny - 1)
+    return dict(ix=np.rint((x - x.min()) / dx).astype(int), iy=np.rint((y - y.min()) / dy).astype(int),
+                xg=x.min() + dx * np.arange(nx), yg=y.min() + dy * np.arange(ny), dx=dx, dy=dy)
+
+
+def to_grid(values, M):
+    """Scatter node values on the structured grid of yales2_structured_grid."""
+    g = np.empty((len(M["yg"]), len(M["xg"]))); g[M["iy"], M["ix"]] = values
+    return g
+
+
+def yales2_read(sol_file, names):
+    """Read datasets of a YALES2 solution dump (group Data): yales2_read(f, ["T", "YH2", "RHO", "U"])."""
+    import h5py
+    with h5py.File(sol_file, "r") as f:
+        return {n: np.array(f["Data"][n]) for n in names}
+
+
 # ============================================================ demo
 def _demo():
     ok = lambda name, val, ref, tol: print(f"  {'OK ' if abs(val - ref) <= tol * abs(ref) else 'BAD'} {name:<34s} {val:.5g} (expected {ref:.5g})")
     print("diagnostics.py self-checks")
     s = stoich_o2_mass_ratio(c=1, h=4); ok("O2/CH4 stoichiometric ratio", s, 3.989, 1e-3)
+    ok("Pappa number (V/e)(D_th/S_L^2)", pappa_number(15.0, 0.01, 3.4e-5, 1.2), 0.035417, 1e-4)
     phi, E = equivalence_ratio_from_flows(0.0049, 0.4, s); ok("phi from flows (generic chamber)", phi, 0.2105, 1e-2)
     ok("15 % O2 correction", float(at_15pct_O2(25e-6, 0.15)), 25e-6 * 5.95 / 5.95, 1e-9)
     ok("NO2 ppm -> mg/Nm3 (1 ppm)", float(ppm_to_mg_per_Nm3(1.0, "NO2")), 2.053, 1e-2)
@@ -285,6 +512,17 @@ def _demo():
     ok("Ka (u'=10 SL, lt=10 delta)", float(karlovitz(10, 10, 1, 1)), 10.0, 1e-9)
     r = np.linspace(0, 1, 201); ok("swirl number, solid body", swirl_number(r, np.ones_like(r), r), 0.5, 1e-3)
     ok("flame length (uniform q on [0,1])", flame_length(r, np.ones_like(r)), 0.5, 1e-6)
+    # 2D: sinusoidal front y = A sin(2 pi x / L): length known, curvature of a circle = 1/R
+    L, A, n = 1e-2, 1e-3, 801; xg = np.linspace(0, L, n); yg = np.linspace(-5e-3, 5e-3, n); X, Y = np.meshgrid(xg, yg)
+    c = 0.5 * (1 + np.tanh((Y - A * np.sin(2 * np.pi * X / L)) / 2e-4))
+    Lf = front_contour(xg, yg, c)[0]; th = np.linspace(0, L, 20001)
+    ref = np.trapezoid(np.sqrt(1 + (2 * np.pi * A / L * np.cos(2 * np.pi * th / L)) ** 2), th)
+    ok("front length A/A0 (sine front)", Lf / L, ref / L, 2e-3)
+    R0 = 2e-3; rr = np.hypot(X - L / 2, Y); cc = 0.5 * (1 + np.tanh((rr - R0) / 2e-4)); k = curvature_2d(cc, xg[1] - xg[0])
+    band = np.abs(rr - R0) < (xg[1] - xg[0]); ok("curvature of a circle (1/R)", float(np.abs(k[band]).mean()), 1 / R0, 2e-2)
+    f, P = welch_psd(np.sin(2 * np.pi * 400 * t), 1 / (t[1] - t[0]), 1024); ok("Welch PSD peak", f[np.argmax(P)], 400, 0.03)
+    Ka, share = regime_from_fields(np.array([1.0, 1.0]), np.array([10.0, 30.0])); ok("Ka from fields", Ka[1], 30 ** 1.5, 1e-9)
+    ok("takeno index premixed", float(takeno_index(np.array([1., 0, 0]), np.array([2., 0, 0]))), 1.0, 1e-9)
 
 
 if __name__ == "__main__":
