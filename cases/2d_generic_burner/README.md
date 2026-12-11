@@ -8,30 +8,31 @@
 > - A. Pappa, A. Verhaeghe, P. Bénard, W. De Paepe, L. Bricteux, Adaptive mesh refinement towards optimized mesh generation for large eddy simulation of turbulent combustion in a typical micro gas turbine combustor, Energy 301 (2024) 131550. DOI 10.1016/j.energy.2024.131550
 
 ## What it does and why it is useful
-- **What it does.** A premixed jet (duct h = 10 mm, U = 15 m/s) opens into a chamber (H = 40 mm) at T100 main-stage conditions (865 K, 4 bar). The flame anchors in the shear layers of the sudden expansion. LES with dynamic Smagorinsky, dynamic TFLES (Charlette efficiency, Colin u'_sgs) and dynamic AMR on the flame sensor.
+- **What it does.** A premixed jet (duct h = 3 mm, U = 50 m/s) opens into a chamber (H = 15 mm, L = 60 mm) at T100 main-stage conditions (865 K, 4 bar). The flame anchors in the shear layers of the sudden expansion. LES with dynamic Smagorinsky, dynamic TFLES (Charlette efficiency, Colin u'_sgs) and dynamic AMR on the flame sensor.
 - **Why it is useful.** It is the smallest case that contains every ingredient of the T100 LES: TFLES inputs from a 1D flame, AMR blocks, probes, time series and the post-processing along the flame of the AECS 2026 paper. It runs on a few nodes instead of thousands of cores.
 - **What you get.** S_T/S_L, A_T/A₀ and I₀ along the flame, the fuel balance, the leading point of the flame, the flashback indicators (flashback number Pa = (U/h)(D_th/S_L²), flame Péclet number, wall velocity gradient vs critical gradient, U/S_T) and the combustion regime of the flame points.
 
 ## Build the case
 ```bash
-python make_case.py                       # CH4/air phi 0.6, 865 K, 4 bar (default)
+python make_case.py                       # CH4/air phi 0.4, 865 K, 4 bar (default), Pa = 3
 python make_case.py --fuel H2 --phi 0.4   # lean H2: the flame is expected to flash back into the duct
-python make_case.py --p 1e5 --dx 1e-3     # cheaper: thicker flame, coarser mesh
+python make_case.py --p 1e5 --dx 0.5e-3   # cheaper: thicker flame, coarser mesh
 ```
 `make_case.py` computes the 1D flame (Cantera, same mechanism as the LES: DRM19 for CH₄, Burke for H₂), writes the triangular mesh `mesh/burner2d.msh` (GAMBIT/Fluent ASCII, boundaries `inlet`, `outlet`, `wall_duct`, `wall_step`, `wall_chamber`), and fills `2D_BURNER.in` and `2D_BURNER.f90` from the templates. The values are in `case_card.json`.
 
-| | CH₄ φ = 0.6 | H₂ φ = 0.4 |
+| | CH₄ φ = 0.4 | H₂ φ = 0.4 |
 |---|---|---|
-| S_L [m/s] | 1.21 | 6.45 |
-| δ_L [mm] | 0.111 | 0.100 |
-| T_ad [K] | 2115 | 1909 |
-| F (TFLES, 5 points, Δx = 0.25 mm) | 11 | 13 |
+| S_L [m/s] | 0.433 | 6.45 |
+| δ_L [mm] | 0.226 | 0.100 |
+| T_ad [K] | 1758 | 1909 |
+| ω_c,max [kg/m³/s] | 818 | 13 500 |
+| F (TFLES, 5 points, Δx = 0.125 mm) | 2.8 | 6.3 |
 | Re_h | 6100 | 5400 |
-| U/S_L | 12.4 | 2.3 |
-| wall gradient (laminar) vs g_c [1/s] | 9000 vs ≈ 5400 | 9000 vs ≈ 1.0×10⁵ |
-| Pa = (U/h)(D_th/S_L²) | 0.035 | 0.0018 (19 × lower) |
+| U/S_L | 115 | 7.8 |
+| **Pa = (U/h)(D_th/S_L²)** | **3.0** (T100 nominal ≈ 3.3) | **0.020** |
+| wall gradient (laminar) vs g_c [1/s] | 1.0×10⁵ vs ≈ 690 | 1.0×10⁵ vs ≈ 1.0×10⁵ |
 
-The H₂ case is meant to flash back: U/S_L ≈ 2, a wall gradient ten times below the critical one, and a flashback number Pa 19 times below the CH₄ case (the T100 strategy keeps Pa at the CH₄ level, IJHE 2025).
+Design rule: the CH₄ reference is safe (Pa > 1, as the T100 at its nominal point), and the H₂ case at the same velocity is not (Pa ≪ 1, wall gradient at the critical one): it is expected to flash back. These numbers are **design values** computed by `make_case.py` before any YALES2 run (geometry + Cantera 1D flame), not simulation results.
 
 ## Run and post-process
 ```bash

@@ -14,9 +14,11 @@ What it does
     2. triangular mesh (AMR needs simplices) written in the Fluent/GAMBIT ASCII format with named boundaries
     3. the YALES2 input file 2D_BURNER.in from the template, and a data card case_card.json
 Usage
-    python3 make_case.py                      # CH4/air phi = 0.6, 865 K, 4 bar (T100 main-stage conditions)
+    python3 make_case.py                      # CH4/air phi = 0.4, 865 K, 4 bar (T100 main-stage conditions), Pa ~ 3
     python3 make_case.py --fuel H2 --phi 0.4  # lean H2: boundary-layer and core flashback exercise
     python3 make_case.py --p 1e5 --dx 0.5e-3  # cheaper, thicker flame (laptop)
+Design rule: the CH4 reference must be safe against flashback, Pa = (U/h)(D_th/S_L^2) > 1 (T100 nominal: Pa ~ 3.3);
+the H2 case at the same velocity has Pa << 1.
 Author: Alessio Pappa (UMONS). Cite: see README.md.
 """
 import argparse, json, os
@@ -120,19 +122,19 @@ def write_fluent(fname, P, T, Lin, h, L, H):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fuel", default="CH4", choices=["CH4", "H2"])
-    ap.add_argument("--phi", type=float, default=None, help="default 0.6 (CH4) / 0.4 (H2)")
+    ap.add_argument("--phi", type=float, default=None, help="default 0.4 (CH4, S_L close to the T100 main stage) / 0.4 (H2)")
     ap.add_argument("--T", type=float, default=865.0, help="fresh-gas temperature [K] (T100 combustor inlet)")
     ap.add_argument("--p", type=float, default=4e5, help="pressure [Pa]")
-    ap.add_argument("--U", type=float, default=15.0, help="bulk velocity in the duct [m/s]")
-    ap.add_argument("--h", type=float, default=10e-3); ap.add_argument("--Lin", type=float, default=40e-3)
-    ap.add_argument("--H", type=float, default=40e-3); ap.add_argument("--L", type=float, default=160e-3)
-    ap.add_argument("--dx", type=float, default=0.5e-3, help="initial (background) mesh size [m]")
+    ap.add_argument("--U", type=float, default=50.0, help="bulk velocity in the duct [m/s]")
+    ap.add_argument("--h", type=float, default=3e-3); ap.add_argument("--Lin", type=float, default=15e-3)
+    ap.add_argument("--H", type=float, default=15e-3); ap.add_argument("--L", type=float, default=60e-3)
+    ap.add_argument("--dx", type=float, default=0.25e-3, help="initial (background) mesh size [m]")
     ap.add_argument("--npts", type=int, default=5, help="points in the thickened flame (TFLES)")
     ap.add_argument("--profile", type=int, default=None, help="inlet profile: 1 turbulent 1/7 law, 2 laminar "
                     "Poiseuille (default 1 for CH4, 2 for H2)")
     ap.add_argument("--no-flame", action="store_true", help="skip Cantera (mesh only)")
     a = ap.parse_args()
-    phi = a.phi or (0.6 if a.fuel == "CH4" else 0.4)
+    phi = a.phi or 0.4
     mech = MECH[a.fuel]
     card = dict(fuel=a.fuel, phi=phi, T_u=a.T, p=a.p, U_bulk=a.U, h=a.h, L_in=a.Lin, H=a.H, L=a.L, dx0=a.dx,
                 mechanism=mech, profile=a.profile or (1 if a.fuel == "CH4" else 2))
@@ -173,6 +175,7 @@ def fill_template(c):
            "@DX0@": f"{c['dx0']:.3e}", "@U@": f"{c['U_bulk']:g}", "@NPTS@": "5",
            "@H@": fortran_real(c["h"]), "@PF@": fortran_real(c["p"]), "@UF@": fortran_real(c["U_bulk"]),
            "@TUF@": fortran_real(c["T_u"]), "@PROFILE@": str(c["profile"]), "@TB@": fortran_real(round(c["T_ad"], 1)),
+           "@PX1@": f"{c['h']:.6g} {0.5 * c['h']:.6g}", "@PX2@": f"{3 * c['h']:.6g} {0.7 * c['h']:.6g}",
            "@YKB@": " ".join(f"{s}:{y:.4f}" for s, y in c["Y_b"].items()), "@YKU@": yk}
     for name in ("2D_BURNER.in", "2D_BURNER.f90"):
         s = open(os.path.join(HERE, name + ".template")).read()

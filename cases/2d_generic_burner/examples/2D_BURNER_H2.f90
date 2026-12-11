@@ -10,8 +10,8 @@
 module burner_m
       use yales2_m
       implicit none
-      real(WP), parameter :: u_bulk = 15.0_WP       ! bulk velocity in the duct [m/s]
-      real(WP), parameter :: h_duct = 0.01_WP       ! duct height [m]
+      real(WP), parameter :: u_bulk = 50.0_WP       ! bulk velocity in the duct [m/s]
+      real(WP), parameter :: h_duct = 0.003_WP       ! duct height [m]
       integer,  parameter :: profile = 2   ! 1: turbulent 1/7 power law, 2: laminar Poiseuille (flashback)
       character(len=8), parameter :: fuel_name = "H2"
 contains

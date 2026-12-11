@@ -1228,7 +1228,7 @@ def page_cases():
                            mime="application/zip", key="zip_c1", icon=":material/download:")
     with t2:
         cite_box("case_burner", "If you use this case, please cite")
-        st.markdown("Premixed duct (h = 10 mm, U = 15 m/s) opening into a chamber (H = 40 mm) at T100 main-stage "
+        st.markdown("Premixed duct (h = 3 mm, U = 50 m/s) opening into a chamber (H = 15 mm, L = 60 mm) at T100 main-stage "
                     "conditions (865 K, 4 bar). LES with dynamic Smagorinsky, dynamic TFLES and dynamic AMR on the "
                     "flame sensor. **Not run yet**: check the keywords with your YALES2 version.")
         cards = {}
@@ -1246,13 +1246,14 @@ def page_cases():
                                   ("Critical gradient g_c [1/s]", "g_c_estimate", "{:.3g}")):
                 rows.append({"Quantity": lab, **{f"{f} (φ = {c['phi']})": fmt.format(c[key]) for f, c in cards.items()}})
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-            st.caption("From make_case.py (Cantera 1D flame, DRM19 for CH₄, Burke for H₂). The H₂ case is meant to "
-                       "flash back: Pa 19 times below the CH₄ case.")
+            st.caption("Design values from make_case.py (geometry + Cantera 1D flame, DRM19 for CH₄, Burke for H₂), "
+                       "before any YALES2 run. The geometry is chosen so that the CH₄ reference is safe (Pa = 3 > 1, "
+                       "T100 nominal ≈ 3.3); at the same velocity the H₂ case has Pa ≪ 1 and should flash back.")
         img = c2 / "examples" / "demo_burner_post.png"
         if img.exists():
             with st.expander("Post-processing along the flame (demo on a synthetic flame)", icon=":material/insights:"):
                 st.image(str(img), width="stretch")
-        copy_box("python make_case.py                       # CH4, 865 K, 4 bar\n"
+        copy_box("python make_case.py                       # CH4 phi 0.4, 865 K, 4 bar, Pa = 3\n"
                  "python make_case.py --fuel H2 --phi 0.4   # flashback exercise\n"
                  "make -j && sbatch run_slurm.sh\n"
                  "python post/burner_post.py dump           # S_T/S_L, A_T/A0, I0 per slab, Pa, regime", "bash")
