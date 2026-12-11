@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO_URL = "https://github.com/AlessioPappa-PLASMA/spellbook"
 BOOK = ROOT / "site" / "docs" / "spellbook.pdf"
 sys.path.insert(0, str(ROOT / "tools" / "diagnostics"))
-sys.path.insert(0, str(ROOT / "tools" / "flame_tool"))
+sys.path.insert(0, str(ROOT / "tools" / "tdi_scope"))
 sys.path.insert(0, str(ROOT / "tools" / "kinsch_validation"))
 import diagnostics as dg  # noqa: E402
 import importlib  # noqa: E402
@@ -213,7 +213,7 @@ TOOL_INFO = {
             "(TIT 1258 K vs 1248 K CFD, NOx 40 vs 43 ppm@15 % O₂ measured) and at the LES point (1270 K vs 1268 K).",
         out="TIT, emissions (wet, dry, 15 % O₂), temperature of every flame pocket, S_L, δ_L, ω̇_c,max, Pa and "
             "Pa/Pa_ref, reactor-network schematic and data card."),
-    "flame_tool": dict(
+    "tdi_scope": dict(
         what="Computes mesh-converged 1D lean H₂/air flames and derives every quantity that controls "
              "thermo-diffusive instabilities: Zeldovich number (argon substitution), Péclet number, effective and "
              "critical Lewis numbers, and the linear dispersion relation.",
@@ -330,8 +330,8 @@ def page_home():
               "flashback risk in 40 s.", "t100"),
              ("MTT combustor", "Reactor network + 1D flame of the MTT EnerTwin (3 kWe): TIT, emissions, H₂ addition "
               "and EGR in 1–2 min.", "mtt"),
-             ("flame_tool", "Lean H₂ flames: will they become unstable? Ze, Pe, Le_eff, dispersion relation, "
-              "DNS design.", "flametool"),
+             ("TDI-Scope", "Lean H₂ flames: will they become unstable? Ze, Pe, Le_eff, dispersion relation, "
+              "DNS design.", "tdiscope"),
              ("1D flame", "Any fuel, any mechanism: flame speed, thickness, T_ad and profiles.", "flame"),
              ("Diagnostics", "Emissions, regime, flashback (Pa), I₀, and the library of every post-processing "
               "function with its formula.", "diag"),
@@ -349,7 +349,7 @@ def page_home():
                             unsafe_allow_html=True)
                 st.page_link(PAGES[key], label="Open", icon=":material/arrow_forward:")
     st.write("")
-    cite_box(["t100_4dx", "mtt_crn", "flame_tool", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
+    cite_box(["t100_4dx", "mtt_crn", "tdi_scope", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
              "Using the Spellbook tools or methods in a publication? Please cite")
     st.page_link(PAGES["about"], label="About the Spellbook: research context and funding",
                  icon=":material/info:")
@@ -393,7 +393,7 @@ def page_about():
                 col.image(str(f), width="stretch")
         st.write("")
     st.write("")
-    cite_box(["t100_4dx", "mtt_crn", "flame_tool", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
+    cite_box(["t100_4dx", "mtt_crn", "tdi_scope", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
              "Using the Spellbook tools or methods in a publication? Please cite")
     st.caption("Text CC BY 4.0, code MIT.")
 
@@ -660,12 +660,18 @@ def page_mtt():
                                   "swirler; upstream fuel premixes better (unmixedness 0.2 vs 0.6).")
         ent = c.number_input("DH1 jets entrained into the CRZ [-]", 0.0, 0.6, 0.15, 0.05, key="mtt_ent",
                              help="Tuned once on the full-load NOx (0.15).")
-        a, b, c = st.columns([2, 1.2, 1], vertical_alignment="bottom")
+        a, b, c, d = st.columns([2, 1.3, 0.9, 1.2], vertical_alignment="bottom")
         ms = mechanisms()
         mech = a.selectbox("Mechanism", ms, index=ms.index("gri30.yaml"), key="mtt_mech",
                            help="GRI-Mech 3.0 (NOx chemistry) is the reference for natural gas and H₂ blends.")
-        flame = b.toggle("1D flame and Pa", value=True, key="mtt_fl")
-        st.caption("About 1 min (2 min with H₂: the H₂-free reference flame is added for Pa/Pa_ref).")
+        transport = b.segmented_control("Transport (1D flame)", ["Mix", "Multi"], default="Mix",
+                                        key="mtt_tr") or "Mix"
+        soret = c.toggle("Soret effect", value=False, disabled=(transport != "Multi"), key="mtt_soret",
+                         help="Thermal diffusion; multicomponent transport only.")
+        soret = bool(soret and transport == "Multi")
+        flame = d.toggle("1D flame and Pa", value=True, key="mtt_fl")
+        st.caption("About 1 min (2 min with H₂: the H₂-free reference flame is added for Pa/Pa_ref; multicomponent "
+                   "transport takes a few times longer).")
     needed = list(fuel) + ["O2", "N2", "CO2", "H2O"]
     ok = check_species(mech, needed, "this fuel and the EGR products")
     if st.button("Run the model", type="primary", disabled=not ok, icon=":material/play_arrow:", key="mtt_go"):
@@ -673,7 +679,7 @@ def page_mtt():
         ov = dict(p=p * 1e5, Tin_air=Tair, mdot_air_fresh=air, EGR_RATE=egr, Pth=Pth, Tin_fuel=tf,
                   FUEL={k: v / tot for k, v in fuel.items()}, FRAC_SWIRL=fsw,
                   FRAC_DH1=0.40 * (1 - fsw) / 0.75, FRAC_DH2=0.35 * (1 - fsw) / 0.75, FUEL_UPSTREAM=fup,
-                  ENTRAIN_DH1=ent, MECH=mech, FLAME_1D=bool(flame), SAVE_PLOTS=True, SAVE_PNG=True,
+                  ENTRAIN_DH1=ent, MECH=mech, TRANSPORT=transport, SORET=soret, FLAME_1D=bool(flame), SAVE_PLOTS=True, SAVE_PNG=True,
                   SHOW_PLOTS=False)
         work = Path(tempfile.mkdtemp(prefix="mtt_"))
         env = dict(os.environ, MTT_OVERRIDES=json.dumps(ov), MPLBACKEND="Agg")
@@ -732,15 +738,15 @@ def page_mtt():
                        icon=":material/download:")
 
 
-# ---- flame_tool
+# ---- tdi_scope
 FT_PRESETS = {"REF · 298 K, 1 bar": (298.0, 1.0), "HT · 800 K, 1 bar": (800.0, 1.0),
               "HP · 298 K, 20 bar": (298.0, 20.0), "GT · 800 K, 20 bar": (800.0, 20.0), "Custom": None}
 
 
 @st.cache_data(show_spinner=False, max_entries=32)
-def run_flame_tool(Tu, p_bar, phi, mech, transport, soret, accurate, xnh3=0.0):
+def run_tdi_scope(Tu, p_bar, phi, mech, transport, soret, accurate, xnh3=0.0):
     import importlib
-    import flame_tool as ft
+    import tdi_scope as ft
     ft = importlib.reload(ft)
     ft.KIN_FILE = mech_path(mech)
     ft.FUEL = f"H2:{100 - xnh3}, NH3:{xnh3}" if xnh3 > 0 else "H2:1"
@@ -759,12 +765,12 @@ def run_flame_tool(Tu, p_bar, phi, mech, transport, soret, accurate, xnh3=0.0):
     return clean, disp, k.tolist(), om.tolist(), dns, forc
 
 
-def page_flametool():
-    header("flame_tool", "Thermo-diffusive instabilities of lean H₂/air flames, from 1D flames to the design of "
-           "a 2D DNS.", eyebrow="Tool · flame_tool")
-    about("flame_tool")
-    cite_box("flame_tool")
-    download_tool("flame_tool")
+def page_tdiscope():
+    header("TDI-Scope", "Thermo-diffusive instabilities of lean H₂/air flames, from 1D flames to the design of "
+           "a 2D DNS.", eyebrow="Tool · tdi_scope")
+    about("tdi_scope")
+    cite_box("tdi_scope")
+    download_tool("tdi_scope")
     st.subheader("Inputs")
     with st.container(border=True):
         card_title("Case (the four flames of the book, or your own)")
@@ -792,11 +798,11 @@ def page_flametool():
                                   help="Fast: about 10 s, S_L within about 1 %. Converged: mesh convergence to "
                                        "0.2 %, a few minutes.") or "Fast"
     ok = check_species(mech, ["H2", "O2", "N2", "AR"] + (["NH3"] if xnh3 > 0 else []),
-                       "flame_tool (H₂ or H₂/NH₃ flame, Ze by argon substitution)")
+                       "tdi_scope (H₂ or H₂/NH₃ flame, Ze by argon substitution)")
     if st.button("Compute", type="primary", disabled=not ok, icon=":material/play_arrow:", key="ft_go"):
         with st.spinner("Converging the 1D flames (Ze needs a few extra flames)…"):
             try:
-                st.session_state["ft_result"] = run_flame_tool(
+                st.session_state["ft_result"] = run_tdi_scope(
                     Tu, p, phi, mech, tr, bool(soret and tr == "multicomponent"), acc == "Converged", float(xnh3)) \
                     + ((Tu, p, phi, mech, tr + (" + Soret" if soret and tr == "multicomponent" else ""), acc,
                         float(xnh3)),)
@@ -873,7 +879,7 @@ def page_flametool():
         st.info(f"Regime: **{regime}** (u' = {up:.3g} m/s, l_t = {lt * 1e3:.3g} mm)", icon=":material/insights:")
         if st.button("Use this flame in Diagnostics", icon=":material/arrow_forward:", key="ft_to_dg"):
             st.session_state.update(dg_up=float(up), dg_lt=float(lt * 1e3), dg_sl=float(R["SL"]), dg_dth=float(dth),
-                                    dg_src=f"flame_tool: {fuel_txt}, {case[0]:.0f} K, {case[1]:g} bar, φ = {case[2]}")
+                                    dg_src=f"tdi_scope: {fuel_txt}, {case[0]:.0f} K, {case[1]:g} bar, φ = {case[2]}")
             st.switch_page(PAGES["diag"])
     txt = (f"T_u = {case[0]:.0f} K, p = {case[1]:g} bar, phi = {case[2]}, {case[3]}, {case[4]}\n"
            f"S_L = {R['SL']:.5f} m/s, delta_L = {R['delta_L'] * 1e6:.2f} um, sigma = {R['sigma']:.3f}, "
@@ -885,7 +891,7 @@ def page_flametool():
         copy_box(txt)
     st.download_button("Download the results (json)",
                        json.dumps(dict(case=case, flame=R, dispersion=disp, dns=dns, forcing=forc), indent=2,
-                                  default=float), file_name="flame_tool_results.json", icon=":material/download:")
+                                  default=float), file_name="tdi_scope_results.json", icon=":material/download:")
 
 
 # ---- 1D flame
@@ -1054,7 +1060,7 @@ def page_diagnostics():
         if st.session_state.get("dg_src"):
             st.info(f"Values from {st.session_state['dg_src']}. Edit them freely.", icon=":material/link:")
         else:
-            st.caption("Type your values, or compute a flame in flame_tool and press “Use this flame in Diagnostics”.")
+            st.caption("Type your values, or compute a flame in tdi_scope and press “Use this flame in Diagnostics”.")
         c = st.columns(4)
         up = c[0].number_input("u' [m/s]", 0.0001, 500.0, key="dg_up", format="%.4g")
         lt = c[1].number_input("l_t [mm]", 0.0001, 1000.0, key="dg_lt", format="%.4g") * 1e-3
@@ -1088,7 +1094,7 @@ def page_diagnostics():
         fig_out(fig)
     with t4, st.container(border=True):
         st.caption("Premixing channel or injector of gap (or diameter) e and bulk velocity V. Flame values: "
-                   "flame_tool, 1D flame or T100 pages.")
+                   "tdi_scope, 1D flame or T100 pages.")
         c = st.columns(4)
         V = c[0].number_input("Bulk velocity V [m/s]", 0.1, 500.0, 15.0, key="fb_V")
         e = c[1].number_input("Gap e (or D) [mm]", 0.01, 500.0, 10.0, key="fb_e") * 1e-3
@@ -1364,7 +1370,7 @@ def page_cases():
             k = st.columns(3)
             for col, (c, lab) in zip(k, (("Sc_over_SL", "S_c/S_L [-]"), ("A_over_A0", "A/A₀ [-]"), ("I0", "I₀ [-]"))):
                 col.metric(lab, f"{df[c].mean():.2f} ± {df[c].std():.2f}")
-            st.caption("Mean ± std over 15 dumps, t/τ_L = 68–95; S_L = 0.521 m/s, δ_L = 428 µm (flame_tool). "
+            st.caption("Mean ± std over 15 dumps, t/τ_L = 68–95; S_L = 0.521 m/s, δ_L = 428 µm (tdi_scope). "
                        "Unpublished results (paper under revision).")
         copy_box("make -j && sbatch run_slurm.sh\n"
                  "python post/tdi_post.py dump --SL 0.521 --dL 428e-6 --Tad 1644", "bash")
@@ -1375,6 +1381,11 @@ def page_cases():
         st.markdown("Premixed duct (h = 3 mm, U = 50 m/s) opening into a chamber (H = 15 mm, L = 60 mm) at T100 main-stage "
                     "conditions (865 K, 4 bar). LES with dynamic Smagorinsky, dynamic TFLES and dynamic AMR on the "
                     "flame sensor. **Not run yet**: check the keywords with your YALES2 version.")
+        geo = c2 / "examples" / "burner_geometry.png"
+        if geo.exists():
+            with st.container(border=True):
+                st.image(str(geo), width="stretch", caption="Geometry at true scale, boundary zones, expected flame and "
+                         "AMR band, initial mesh at the step corner (draw_case.py).")
         cards = {}
         for f in ("CH4", "H2"):
             fp = c2 / "examples" / f"case_card_{f}.json"
@@ -1477,8 +1488,8 @@ PAGES = {
     "schemes": st.Page(page_schemes, title="Kinetic mechanisms", icon=":material/science:", url_path="mechanisms"),
     "t100": st.Page(page_t100, title="T100 combustor", icon=":material/mode_fan:", url_path="t100"),
     "mtt": st.Page(page_mtt, title="MTT combustor", icon=":material/cyclone:", url_path="mtt"),
-    "flametool": st.Page(page_flametool, title="flame_tool", icon=":material/local_fire_department:",
-                         url_path="flame-tool"),
+    "tdiscope": st.Page(page_tdiscope, title="TDI-Scope", icon=":material/local_fire_department:",
+                         url_path="tdi-scope"),
     "flame": st.Page(page_flame, title="1D flame", icon=":material/show_chart:", url_path="flame"),
     "diag": st.Page(page_diagnostics, title="Diagnostics", icon=":material/calculate:", url_path="diagnostics"),
     "claude": st.Page(page_claude, title="Claude note", icon=":material/smart_toy:", url_path="claude"),
@@ -1489,8 +1500,8 @@ PAGES = {
 }
 nav = st.navigation({"Spellbook": [PAGES["home"], PAGES["reference"], PAGES["schemes"], PAGES["refs"], PAGES["claude"],
                                    PAGES["about"]],
-                     "Tools": [PAGES["t100"], PAGES["mtt"], PAGES["flametool"], PAGES["flame"], PAGES["diag"], PAGES["kinsch"],
-                               PAGES["cases"]]})
+                     "Tools": [PAGES["t100"], PAGES["mtt"], PAGES["tdiscope"], PAGES["flame"], PAGES["diag"], PAGES["kinsch"],
+                               PAGES["cases"]]}, expanded=True)
 with st.sidebar:
     download_file(BOOK, "The book (PDF)", key="side_book", mime="application/pdf")
     st.caption("Alessio Pappa · MIT licence")

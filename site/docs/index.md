@@ -37,7 +37,7 @@ Ten years of numerical combustion at UMONS in a single grimoire: theory, orders 
 -   :material-toolbox: **Tools**
 
     ---
-    T100_4DX, MTT_CRN, flame_tool, kinetic mechanism validation, 2D test case with AMR.
+    T100_4DX, MTT_CRN, tdi_scope, kinetic mechanism validation, 2D test case with AMR.
 
     [:octicons-arrow-right-24: Enter](tools/index.md)
 

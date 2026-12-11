@@ -33,7 +33,7 @@ python post/tdi_post.py dump --SL 0.521 --dL 428e-6 --Tad 1644
 | A/A₀ | 2.22 ± 0.16 |
 | I₀ | 1.19 ± 0.01 |
 
-S_L = 0.521 m/s and δ_L = 428 µm come from `flame_tool` (mesh-converged flame). With S_L = 0.484 m/s (a coarser 1D flame), I₀ becomes 1.27: always normalise with the S_L of a converged flame computed with the same mechanism.
+S_L = 0.521 m/s and δ_L = 428 µm come from `tdi_scope` (mesh-converged flame). With S_L = 0.484 m/s (a coarser 1D flame), I₀ becomes 1.27: always normalise with the S_L of a converged flame computed with the same mechanism.
 
 ![REF example](examples/tdi_REF_example.png)
 

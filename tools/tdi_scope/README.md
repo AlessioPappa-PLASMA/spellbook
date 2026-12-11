@@ -1,4 +1,4 @@
-# flame_tool — 1D flame, thermo-diffusive instabilities and DNS design for lean H₂/air flames
+# tdi_scope (TDI-Scope, formerly flame_tool) — 1D flame, thermo-diffusive instabilities and DNS design for lean H₂/air flames
 
 **Author:** Dr. Ir. Alessio Pappa (UMONS) · **Version:** 3.0 · **Licence:** MIT
 **Validated** against Howarth & Aspden (2022) and Rieth et al. (2023): run with `--benchmark`.
@@ -26,12 +26,12 @@ For each case (REF, HT, HP, GT, or any new one):
 
 ## Run
 ```bash
-python flame_tool.py                 # all cases in CASES_TO_RUN
-python flame_tool.py HT GT --force   # selected cases, ignore the cache
-python flame_tool.py --benchmark     # also reproduce the literature cases
+python tdi_scope.py                 # all cases in CASES_TO_RUN
+python tdi_scope.py HT GT --force   # selected cases, ignore the cache
+python tdi_scope.py --benchmark     # also reproduce the literature cases
 ```
 Inputs are in section *1. ENTREES* of the script and in `dns_runs.csv` (template provided: fill it with your
-own DNS results). 1D flames are cached in `resultats_flame_tool/`: changing only `dns_runs.csv` is instantaneous.
+own DNS results). 1D flames are cached in `resultats_tdi_scope/`: changing only `dns_runs.csv` is instantaneous.
 A converged flame takes a few minutes (REF + HT ≈ 7 min on a laptop).
 
 ## Cite

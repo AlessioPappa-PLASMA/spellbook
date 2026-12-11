@@ -12,7 +12,7 @@
 #    Matalon, Cui & Bechtold, J. Fluid Mech. 487 (2003) 179-210.
 # =====================================================================================================
 """
-flame_tool.py (v3) - flamme 1D (Cantera) + preparation DNS + post-traitement DNS, flammes H2/air pauvres.
+tdi_scope.py (v3) - flamme 1D (Cantera) + preparation DNS + post-traitement DNS, flammes H2/air pauvres.
 
 CE QUE FAIT L'OUTIL, pour chaque cas (REF, HT, HP, GT, ou un nouveau cas) :
   1. flamme 1D laminaire CONVERGEE EN MAILLAGE (boucle automatique, critere sur S_L) :
@@ -26,7 +26,7 @@ CE QUE FAIT L'OUTIL, pour chaque cas (REF, HT, HP, GT, ou un nouveau cas) :
 COMMENT S'EN SERVIR
   Tout ce qui se modifie est dans "1. ENTREES" et dans dns_runs.csv.
   - Spyder : modifier les entrees, puis "Run file" (F5). Pour forcer le recalcul : FORCE_RECALC = True.
-  - Terminal :  python flame_tool.py [HT GT]  [--force]  [--benchmark]
+  - Terminal :  python tdi_scope.py [HT GT]  [--force]  [--benchmark]
   Le calcul 1D est mis en cache (dossier resultats/) : si tu ne changes que dns_runs.csv, c'est instantane.
 
 STRUCTURE : 1. ENTREES | 2. OUTILS CANTERA | 3. CALCULS 1D | 4. DISPERSION | 5. DNS | 6. PROGRAMME
@@ -112,7 +112,7 @@ KA_DELTA = 'D_th'                             # delta pour Ka : 'nu' (nu_u/S_L) 
 
 # --- Fichiers et execution -----------------------------------------------------------------------------
 DNS_FILE = os.path.join(HERE, 'dns_runs.csv')
-OUT_DIR = os.path.join(HERE, 'resultats_flame_tool')
+OUT_DIR = os.path.join(HERE, 'resultats_tdi_scope')
 USE_CACHE = True        # True : relit resultats/cache_<cas>.json si les reglages n'ont pas change
 FORCE_RECALC = False   # True : ignore le cache et recalcule (equivalent de --force ; pratique dans Spyder)
 BENCHMARK = False      # True : calcule aussi les cas de la litterature (equivalent de --benchmark)

@@ -23,7 +23,7 @@ mtt_crn:
     short: Pappa, Nicolosi, Verhaeghe, Bricteux, Renzi, De Paepe — ASME Turbo Expo 2021, GT2021-59618
     full: "A. Pappa, F.F. Nicolosi, A. Verhaeghe, L. Bricteux, M. Renzi, W. De Paepe, Performance and emission assessment on a 3 kW micro gas turbine: comparison of RANS and LES predictions, ASME Turbo Expo 2021, GT2021-59618."
     doi: 10.1115/GT2021-59618
-flame_tool:
+tdi_scope:
   - role: Tool
     short: Pappa et al. — 2D_TDI_GT paper, Int. J. Hydrogen Energy (under revision)
     full: "A. Pappa et al., 2D_TDI_GT paper (thermo-diffusive instabilities of lean H2 flames at gas-turbine conditions), Int. J. Hydrogen Energy, under revision."

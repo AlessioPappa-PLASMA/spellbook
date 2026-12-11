@@ -1,5 +1,5 @@
 # Resultats DNS : UNE LIGNE PAR RUN. Les lignes qui commencent par # sont ignorees.
-# case          : REF, HT, HP, GT (doit exister dans CASES de flame_tool.py)
+# case          : REF, HT, HP, GT (doit exister dans CASES de tdi_scope.py)
 # run           : nom libre
 # t_phys_s      : temps physique de la simulation [s]
 # int_omega_H2  : integrale du terme source omega_dot_H2 (meme definition que dans tes anciens scripts)

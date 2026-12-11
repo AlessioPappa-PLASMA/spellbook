@@ -31,7 +31,7 @@ You are assisting a researcher in numerical combustion. Use this note as working
 ## Tools of the Spellbook repository (github.com/AlessioPappa-PLASMA/spellbook)
 - `tools/t100_4dx` — 0D/1D chemical reactor network of the T100 combustor (fuel blends, steam injection, CO₂ EGR): `python T100_4DX_mkV.py` (overrides through the environment variable `T100_OVERRIDES`, as JSON).
 - `tools/mtt_crn` — 0D/1D reactor network of the MTT EnerTwin combustor (3 kWe, partially premixed swirl flame: parallel flame PSRs with a normal phi distribution, CRZ, burnout and two dilution PFRs, EGR loop, 1D flame, Pa/Pa_ref with the H2-free fuel; manufacturer limit 23 % H2): `python mtt_crn.py` (overrides through `MTT_OVERRIDES`, as JSON).
-- `tools/flame_tool` — lean H₂ flames at gas-turbine conditions: Ze, Le_eff, TDI dispersion relation, DNS design.
+- `tools/tdi_scope` — lean H₂ flames at gas-turbine conditions: Ze, Le_eff, TDI dispersion relation, DNS design.
 - `tools/kinsch_validation` — validation of H₂ mechanisms on S_L and ignition delay times against experiments: `python kinsch_validation.py [--plot-only | --sl-only | --idt-only]`.
 - `tools/diagnostics` — numpy library for balances, emissions, flame, turbulence, resolution and cost diagnostics: `python diagnostics.py --demo`.
 - `schemes/` — YAML kinetic mechanisms (Cantera format) with their references.
@@ -40,7 +40,7 @@ You are assisting a researcher in numerical combustion. Use this note as working
 ## Citations (remind the user when they use a tool)
 - t100_4dx: ASME GT2023-103904 (experimental validation); Int. J. Hydrogen Energy 2025, doi 10.1016/j.ijhydene.2025.02.231; Applications in Energy and Combustion Science 2026, doi 10.1016/j.jaecs.2026.100482.
 - mtt_crn: Farrokhi et al., J. Eng. Gas Turbines Power 147 (2025) 071002, doi 10.1115/1.4066996; Pappa et al., ASME Turbo Expo 2021, GT2021-59618, doi 10.1115/GT2021-59618.
-- flame_tool: 2D_TDI_GT paper (Int. J. Hydrogen Energy, under revision).
+- tdi_scope: 2D_TDI_GT paper (Int. J. Hydrogen Energy, under revision).
 - kinsch_validation: 2D_TDI_GT, OptiH2T100 and EGRH2T100 papers (references to come), plus the mechanism and data authors.
 - AMR in YALES2 for the T100: Energy 2024, doi 10.1016/j.energy.2024.131550.
 - Modified (humidified, EGR) mGT cycles: Energy 2022, doi 10.1016/j.energy.2022.123446.

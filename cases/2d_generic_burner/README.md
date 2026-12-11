@@ -7,6 +7,10 @@
 > - A. Pappa, L. Bricteux, W. De Paepe, Flashback prevention in a hydrogen-fueled original micro gas turbine without any combustor redesign: Large-Eddy Simulation verification of a strategy based on 0D/1D predictions, Applications in Energy and Combustion Science 26 (2026) 100482. DOI 10.1016/j.jaecs.2026.100482
 > - A. Pappa, A. Verhaeghe, P. Bénard, W. De Paepe, L. Bricteux, Adaptive mesh refinement towards optimized mesh generation for large eddy simulation of turbulent combustion in a typical micro gas turbine combustor, Energy 301 (2024) 131550. DOI 10.1016/j.energy.2024.131550
 
+![2D generic burner: geometry, boundary zones, expected flame and AMR band, initial mesh](examples/burner_geometry.png)
+
+*Geometry at true scale (design values). Redraw it for your own case card with `python draw_case.py case_card.json`.*
+
 ## What it does and why it is useful
 - **What it does.** A premixed jet (duct h = 3 mm, U = 50 m/s) opens into a chamber (H = 15 mm, L = 60 mm) at T100 main-stage conditions (865 K, 4 bar). The flame anchors in the shear layers of the sudden expansion. LES with dynamic Smagorinsky, dynamic TFLES (Charlette efficiency, Colin u'_sgs) and dynamic AMR on the flame sensor.
 - **Why it is useful.** It is the smallest case that contains every ingredient of the T100 LES: TFLES inputs from a 1D flame, AMR blocks, probes, time series and the post-processing along the flame of the AECS 2026 paper. It runs on a few nodes instead of thousands of cores.

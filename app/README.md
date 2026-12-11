@@ -8,7 +8,7 @@ A Streamlit app that gathers the Spellbook in one interactive page:
 - **T100 combustor**: runs `tools/t100_4dx` with your inputs (fuel blend, pressure, temperatures, flows, power, steam and CO₂
   dilution, mechanism, transport, Soret) and shows the reactor network and the data card; results downloadable as a zip.
 - **MTT combustor**: runs `tools/mtt_crn` (MTT EnerTwin, 3 kWe): operating-point presets (full load with EGR, part load, LES point), H₂ added to natural gas with the 23 % manufacturer limit, swirler air share, upstream fuel share; returns TIT, NOx, CO, S_L, Pa and Pa/Pa_ref, the network schematic and the data card.
-- **flame_tool**: lean H₂ flames, Ze, Pe, Le_eff, Le_c, dispersion relation and 2D DNS design (fast or converged).
+- **tdi_scope**: lean H₂ flames, Ze, Pe, Le_eff, Le_c, dispersion relation and 2D DNS design (fast or converged).
 - **1D flame**: Cantera freely propagating flame of any fuel blend (S_L, δ_L, T_ad, σ) with downloadable profiles.
 - **Diagnostics**: emission corrections, equivalence ratio, regime diagram (built on `tools/diagnostics`).
 - **Mechanism validation**: results of `tools/kinsch_validation`.
