@@ -34,6 +34,10 @@ sys.path.insert(0, str(ROOT / "tools" / "diagnostics"))
 sys.path.insert(0, str(ROOT / "tools" / "flame_tool"))
 sys.path.insert(0, str(ROOT / "tools" / "kinsch_validation"))
 import diagnostics as dg  # noqa: E402
+import importlib  # noqa: E402
+# Streamlit reruns only this script: after a git pull on the hosted app, an already imported tool module would stay
+# at its old version (e.g. missing a new function). Reload it at each run (it is light).
+dg = importlib.reload(dg)
 
 st.set_page_config(page_title="Spellbook toolbox", page_icon="📖", layout="wide",
                    initial_sidebar_state="expanded")
