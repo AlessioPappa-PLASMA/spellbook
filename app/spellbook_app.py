@@ -225,8 +225,10 @@ TOOL_INFO = {
         what="Solves a freely propagating 1D premixed flame with Cantera for any fuel blend (H₂, CH₄, NH₃, C₃H₈, CO) "
              "and any mechanism of the Spellbook.",
         why="The quickest way to get the reference scales of a simulation (flame speed, thickness, adiabatic "
-            "temperature, expansion ratio) and to check that a mechanism behaves for your conditions.",
-        out="S_L, δ_L, T_ad, σ and the full profiles (csv)."),
+            "temperature, expansion ratio), to check that a mechanism behaves for your conditions, and to compute "
+            "the inputs of the TFLES model (S_L, δ_L, ω̇_c,max, thickening factor F for your LES mesh).",
+        out="S_L, δ_L, T_ad, ω̇_c,max, the TFLES inputs, a full output sheet (transport, Le, Ze-free scales, "
+            "burnt state, emissions) and the profiles (csv)."),
     "diagnostics": dict(
         what="Small calculators built on tools/diagnostics, the Python library of all post-processing diagnostics "
              "used in the T100 and TDI studies (balances, emissions, flame, turbulence, stability, cost).",
@@ -575,19 +577,30 @@ def page_t100():
         return float(m.group(1)) if m else np.nan
     sl = grab(r"S_L0\s+=\s+([\d.eE+-]+)")
     dl = grab(r"Thermal flame thickness\s+=\s+([\d.]+)")
+    tad = grab(r"T burnt \(end of domain\)\s+=\s+([\d.]+)")
+    wc = grab(r"omega_c,max = .*?= ([\d.eE+-]+) kg/m3/s")
     pa = grab(r"Pa = \(V/e\)\.\(D_th,u/S_L0\^2\) = ([\d.]+)")
     tx = grab(r"Exit T vs global HP-equilibrium T : ([\d.]+)")
+    co = grab(r"CO @15%O2 dry\s+(?:\S+\s+){4}([\d.]+)")
+    nox = grab(r"NOx @15%O2 dry\s+(?:\S+\s+){4}([\d.]+)")
     st.subheader("Results")
     k = st.columns(4)
     k[0].metric("S_L0 [m/s]", f"{sl:.3f}")
     k[1].metric("δ_L [µm]", f"{dl:.0f}")
-    k[2].metric("Pa [-]", f"{pa:.2f}", help="Flashback number Pa = (V/e)(D_th/S_L²): velocity gradient of the premixing channel over the "
+    k[2].metric("T_ad, 1D flame [K]", f"{tad:.0f}")
+    k[3].metric("ω̇_c,max [kg/m³/s]", f"{wc:.4g}", help="Peak of |ω̇_CO2|+|ω̇_H2O|+|ω̇_CO| in the 1D flame: the "
+                "OMEGA_C_MAX input of TFLES.")
+    k = st.columns(4)
+    k[0].metric("Pa [-]", f"{pa:.2f}", help="Flashback number Pa = (V/e)(D_th/S_L²): velocity gradient of the premixing channel over the "
                 "flame rate. The smaller, the closer to flashback: keep it at the level of the CH₄ reference "
                 "(see the book, chapter Combustors, hydrogen and LES).")
-    k[3].metric("Exit T [K]", f"{tx:.0f}")
+    k[1].metric("Exit T ≈ TIT [K]", f"{tx:.0f}")
+    k[2].metric("CO [ppmvd @15 % O₂]", f"{co:.1f}")
+    k[3].metric("NOx [ppmvd @15 % O₂]", f"{nox:.2f}")
     summ = [l for l in out.splitlines() if re.search(r"ppm|S_L0|thickness|Pa = |Exit T|phi|T_", l)]
     with st.expander("Key results to copy", icon=":material/content_copy:"):
-        copy_box(f"S_L0 = {sl:.4f} m/s\ndelta_L = {dl:.0f} um\nPa = {pa:.2f}\nT_exit = {tx:.0f} K\n"
+        copy_box(f"S_L0 = {sl:.4f} m/s\ndelta_L = {dl:.0f} um\nT_ad = {tad:.0f} K\nomega_c,max = {wc:.4e} kg/m3/s\n"
+                 f"Pa = {pa:.2f}\nT_exit = {tx:.0f} K\nCO = {co:.2f} ppmvd@15%O2\nNOx = {nox:.2f} ppmvd@15%O2\n"
                  + "\n".join(summ[:40]))
     work = Path(res["work"])
     for png in sorted(work.glob("*.png")):
@@ -899,7 +912,8 @@ FLAME_FUELS = ["H2", "CH4", "NH3", "C3H8", "CO"]
 
 
 def page_flame():
-    header("1D laminar flame", "Freely propagating premixed flame with Cantera.", eyebrow="Tool · Cantera")
+    header("1D laminar flame", "Freely propagating premixed flame with Cantera, and the parameters of the TFLES "
+           "model (S_L, δ_L, ω̇_c,max, thickening factor F) for your LES mesh.", eyebrow="Tool · Cantera")
     about("flame")
     with st.container(border=True):
         card_title("Fuel [% vol]")
@@ -918,6 +932,11 @@ def page_flame():
                                  key="fl_tr") or "mixture-averaged"
         soret = c.toggle("Soret", value=False, disabled=(tr != "multicomponent"), key="fl_soret",
                          help="Thermal diffusion; multicomponent transport only.")
+        a, b, _ = st.columns(3)
+        dx_les = a.number_input("LES mesh size in the flame Δx [mm] (TFLES)", 0.01, 5.0, 0.25, 0.01, key="fl_dx",
+                                help="Cell size where the flame sits; used to compute the thickening factor F.")
+        npts = b.number_input("Points in the thickened flame n [-]", 3, 15, 5, 1, key="fl_n",
+                              help="F = n Δx / δ_L (5 to 10 points is usual).")
     if not fuel:
         st.error("Give at least one fuel species.", icon=":material/error:")
         return
@@ -944,17 +963,96 @@ def page_flame():
             return
     z, Tf = f.grid, f.T
     dl = (Tf[-1] - Tf[0]) / np.max(np.gradient(Tf, z))
+    SL = f.velocity[0]
+    # unburnt properties (fresh copy: the flame object overwrites gas)
+    gu = ct.Solution(mech_path(mech))
+    gu.set_equivalence_ratio(phi, {k_: v / tot for k_, v in fuel.items()}, "O2:1, N2:3.76")
+    gu.TP = T, p * 1e5
+    try:
+        gu.transport_model = "mixture-averaged"
+        lam_u, cp_u, mu_u = gu.thermal_conductivity, gu.cp_mass, gu.viscosity
+        Dth = lam_u / (rho_u * cp_u)
+        Dk = gu.mix_diff_coeffs
+        le = {s_: Dth / Dk[gu.species_index(s_)] for s_ in fuel}
+    except Exception:  # noqa: BLE001
+        lam_u = cp_u = mu_u = Dth = np.nan
+        le = {}
+    sp_c = [s_ for s_ in ("CO2", "H2O", "CO") if s_ in gas.species_names]
+    idx = [gas.species_index(s_) for s_ in sp_c]
+    W = np.asarray(gas.molecular_weights)[idx]
+    wdot = np.abs(np.asarray(f.net_production_rates)[idx, :] * W[:, None]).sum(axis=0)
+    i_wc = int(np.argmax(wdot))
+    wc = wdot[i_wc]
+    hrr = np.asarray(f.heat_release_rate)
+    Yc_b = float(sum(f.Y[i, -1] for i in idx))
+    F = npts * dx_les * 1e-3 / dl
+    eq = ct.Solution(mech_path(mech))
+    eq.TPY = T, p * 1e5, gu.Y
+    eq.equilibrate("HP")
+    sig = rho_u / f.density[-1]
+    nu_u = mu_u / rho_u
+    Xb = {s_: f.X[gas.species_index(s_), -1] for s_ in gas.species_names}
+    xh2o = Xb.get("H2O", 0.0)
+    o2d = Xb.get("O2", 0.0) / (1 - xh2o) * 100
+    corr = (20.95 - 15.0) / max(20.95 - o2d, 1e-6)
+    nox = (Xb.get("NO", 0.0) + Xb.get("NO2", 0.0)) / (1 - xh2o) * corr * 1e6
+    co = Xb.get("CO", 0.0) / (1 - xh2o) * corr * 1e6
     st.subheader("Results")
     k = st.columns(4)
-    k[0].metric("S_L [cm/s]", f"{f.velocity[0] * 100:.2f}")
+    k[0].metric("S_L [cm/s]", f"{SL * 100:.2f}")
     k[1].metric("δ_L [µm]", f"{dl * 1e6:.0f}")
-    k[2].metric("T_ad [K]", f"{Tf[-1]:.0f}")
-    k[3].metric("σ = ρu/ρb [-]", f"{rho_u / f.density[-1]:.2f}")
+    k[2].metric("T_ad [K]", f"{eq.T:.0f}", help=f"HP equilibrium of the fresh mixture. End of the 1D domain: "
+                f"{Tf[-1]:.0f} K (the burnt gas is still relaxing).")
+    k[3].metric("ω̇_c,max [kg/m³/s]", f"{wc:.4g}", help="Peak of " + "+".join(f"|ω̇_{s_}|" for s_ in sp_c) +
+                " in the flame: OMEGA_C_MAX of TFLES.")
+    with st.container(border=True):
+        card_title("TFLES inputs")
+        k = st.columns(4)
+        k[0].metric("Thickening factor F [-]", f"{F:.2f}", help=f"F = n Δx / δ_L = {npts} × {dx_les:g} mm / "
+                    f"{dl * 1e3:.3f} mm. F < 1: the flame is already resolved, no thickening needed.")
+        k[1].metric("Thickened flame F δ_L [mm]", f"{max(F, 1) * dl * 1e3:.3f}")
+        k[2].metric("Y_c burnt [-]", f"{Yc_b:.4f}", help="Y_c = " + "+".join(f"Y_{s_}" for s_ in sp_c) +
+                    " in the burnt gas (normalisation of the progress variable).")
+        k[3].metric("τ_L = δ_L/S_L [ms]", f"{dl / SL * 1e3:.3f}")
+        copy_box(f"# TFLES inputs ({mech}, phi = {phi}, T_u = {T:.0f} K, p = {p:g} bar)\n"
+                 f"SL = {SL:.6g}            # m/s\nDELTA_L = {dl:.6g}       # m (thermal)\n"
+                 f"OMEGA_C_MAX = {wc:.6g}  # kg/m3/s, max(" + "+".join(f"|w_{s_}|" for s_ in sp_c) + ")\n"
+                 f"F = {F:.4g}                # n = {npts} points, dx = {dx_les:g} mm", None)
+    rows = [("Laminar flame speed S_L", f"{SL:.5f}", "m/s"),
+            ("Thermal thickness δ_L = (T_b−T_u)/max|∇T|", f"{dl * 1e6:.1f}", "µm"),
+            ("Diffusive thickness δ_d = D_th,u/S_L", f"{Dth / SL * 1e6:.1f}", "µm"),
+            ("Flame time τ_L = δ_L/S_L", f"{dl / SL * 1e3:.4f}", "ms"),
+            ("T burnt (end of domain)", f"{Tf[-1]:.1f}", "K"),
+            ("T adiabatic (HP equilibrium)", f"{eq.T:.1f}", "K"),
+            ("Expansion ratio σ = ρ_u/ρ_b", f"{sig:.3f}", "-"),
+            ("Density unburnt / burnt", f"{rho_u:.4f} / {f.density[-1]:.4f}", "kg/m³"),
+            ("ω̇_c,max (" + "+".join(sp_c) + ")", f"{wc:.4e}", "kg/m³/s"),
+            ("Position of ω̇_c,max", f"{z[i_wc] * 1e3:.3f}", "mm"),
+            ("Max heat release rate", f"{hrr.max():.4e}", "W/m³"),
+            ("Y_c burnt", f"{Yc_b:.5f}", "-"),
+            ("TFLES factor F (n Δx/δ_L)", f"{F:.3f}", "-"),
+            ("Unburnt λ / c_p / μ", f"{lam_u:.4f} / {cp_u:.1f} / {mu_u:.3e}", "W/m/K, J/kg/K, Pa s"),
+            ("Thermal diffusivity D_th,u", f"{Dth:.4e}", "m²/s"),
+            ("Kinematic viscosity ν_u", f"{nu_u:.4e}", "m²/s"),
+            ("Prandtl number Pr_u", f"{nu_u / Dth:.4f}", "-"),
+            ("Flame Reynolds number S_L δ_L/ν_u", f"{SL * dl / nu_u:.3f}", "-")]
+    rows += [(f"Lewis number Le_{s_} (mixture-averaged)", f"{v:.4f}", "-") for s_, v in le.items()]
+    rows += [("O₂ dry, burnt", f"{o2d:.3f}", "%"),
+             ("CO @15 % O₂ dry, end of domain", f"{co:.2f}", "ppm"),
+             ("NOx @15 % O₂ dry, end of domain", f"{nox:.3f}" if any(s_ in gas.species_names for s_ in ("NO", "NO2"))
+              else "n/a (no N chemistry)", "ppm"),
+             ("Grid points", f"{len(z)}", "-")]
+    rows += [(f"X_{s_} burnt", f"{v:.5f}", "-") for s_, v in sorted(Xb.items(), key=lambda t: -t[1])[:6]]
+    with st.expander("Full output", icon=":material/terminal:"):
+        st.caption("End-of-domain emissions depend on the domain length (post-flame time): they are not exhaust "
+                   "emissions.")
+        st.dataframe(pd.DataFrame(rows, columns=["Quantity", "Value", "Unit"]), hide_index=True, width="stretch")
+        copy_box("\n".join(f"{q} = {v} {u}" for q, v, u in rows), None)
     with st.expander("Results to copy", icon=":material/content_copy:"):
         copy_box(f"{mech}, fuel {', '.join(f'{k_} {v:g}%' for k_, v in fuel.items())}, phi = {phi}, "
                  f"T_u = {T:.0f} K, p = {p:g} bar, {tr}{', Soret' if f.soret_enabled else ''}\n"
-                 f"S_L = {f.velocity[0]:.4f} m/s\ndelta_L = {dl * 1e6:.0f} um\nT_ad = {Tf[-1]:.0f} K\n"
-                 f"sigma = {rho_u / f.density[-1]:.3f}")
+                 f"S_L = {SL:.4f} m/s\ndelta_L = {dl * 1e6:.0f} um\nT_ad = {eq.T:.0f} K (HP equilibrium)\n"
+                 f"omega_c,max = {wc:.4e} kg/m3/s\nsigma = {sig:.3f}\nF = {F:.3f}")
     with st.container(border=True):
         fig, ax = plt.subplots(figsize=(7, 3))
         ax.plot(z * 1e3, Tf, color=INK, lw=1.8)

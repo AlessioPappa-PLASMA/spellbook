@@ -42,9 +42,9 @@
 ### 1D flame (toolbox app)
 **What it does.** Solves a freely propagating 1D premixed flame with Cantera for any fuel blend (H₂, CH₄, NH₃, C₃H₈, CO) and any mechanism of the Spellbook.
 
-**Why it is useful.** The quickest way to get the reference scales of a simulation (flame speed, thickness, adiabatic temperature, expansion ratio) and to check that a mechanism behaves for your conditions.
+**Why it is useful.** The quickest way to get the reference scales of a simulation (flame speed, thickness, adiabatic temperature, expansion ratio), to check that a mechanism behaves for your conditions, and to compute the inputs of the TFLES model (S_L, δ_L, ω̇_c,max, thickening factor F for your LES mesh).
 
-**What you get.** S_L, δ_L, T_ad, σ and the full profiles (csv).
+**What you get.** S_L, δ_L, T_ad, ω̇_c,max, the TFLES inputs, a full output sheet (transport properties, Lewis numbers, burnt state, emissions) and the profiles (csv).
 
 ### Diagnostics
 **What it does.** Small calculators built on tools/diagnostics, the Python library of all post-processing diagnostics used in the T100 and TDI studies (balances, emissions, flame, turbulence, stability, cost).
