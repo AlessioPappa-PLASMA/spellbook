@@ -43,7 +43,9 @@ st.set_page_config(page_title="Spellbook toolbox", page_icon="📖", layout="wid
                    initial_sidebar_state="expanded")
 
 # ------------------------------------------------------------------ look and feel
-INK, MUTED, LINE, ACCENT, PINK = "#1d1d1f", "#6e6e73", "#e5e5ea", "#0a66d8", "#d6336c"
+# Design lab: colours of the author's graphic charter (ink, slate, indigo, orange, rose, violet)
+INK, MUTED, LINE, ACCENT, PINK = "#1C1B3A", "#5B6B7C", "#D4D2DE", "#3236A6", "#CC4C8A"
+ORANGE, VIOLET = "#F08A3C", "#9A4CC0"
 st.markdown(f"""
 <style>
 html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, select {{
@@ -55,7 +57,9 @@ h1 {{ font-weight: 700 !important; letter-spacing: -0.025em; font-size: 2.6rem !
 h2 {{ font-weight: 650 !important; letter-spacing: -0.02em; color: {INK}; }}
 h3 {{ font-weight: 600 !important; letter-spacing: -0.01em; color: {INK}; font-size: 1.35rem !important; }}
 p, li {{ color: {INK}; line-height: 1.55; }}
-[data-testid="stSidebar"] {{ background: #f5f5f7; border-right: 1px solid {LINE}; }}
+[data-testid="stSidebar"] {{ background: #f6f5f9; border-right: 1px solid {LINE}; }}
+.sb-rule {{ height: 3px; width: 8rem; border-radius: 3px; margin: -0.6rem 0 1.4rem;
+  background: linear-gradient(90deg, {ACCENT}, {ORANGE}); }}
 header[data-testid="stHeader"] {{ background: transparent; }}
 [data-testid="stDecoration"] {{ display: none; }}
 #MainMenu, footer {{ visibility: hidden; }}
@@ -64,7 +68,7 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 .stButton > button, .stDownloadButton > button, .stLinkButton > a {{
   border-radius: 980px !important; padding: 0.4rem 1.1rem !important; font-weight: 500 !important; }}
 .stButton > button[kind="primary"] {{ background: {ACCENT} !important; border-color: {ACCENT} !important; }}
-[data-testid="stMetric"] {{ background: #f5f5f7; border-radius: 16px; padding: 0.85rem 1.1rem; }}
+[data-testid="stMetric"] {{ background: #f6f5f9; border-radius: 16px; padding: 0.85rem 1.1rem; }}
 [data-testid="stMetricLabel"] p {{ color: {MUTED} !important; font-size: 0.82rem !important; font-weight: 500; }}
 [data-testid="stMetricValue"] {{ font-weight: 600; letter-spacing: -0.02em; font-size: 1.7rem !important; }}
 [data-baseweb="input"], [data-baseweb="select"] > div {{ border-radius: 12px !important; }}
@@ -80,7 +84,7 @@ header[data-testid="stHeader"] {{ background: transparent; }}
   box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 1px rgba(0,0,0,.04); }}
 .stTabs [data-testid="stTab"][aria-selected="true"] p {{ color: {INK} !important; }}
 .stTabs .react-aria-SelectionIndicator {{ display: none !important; }}
-.sb-eyebrow {{ color: {MUTED}; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+.sb-eyebrow {{ color: {ORANGE}; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
   margin-bottom: -0.7rem; }}
 .sb-lead {{ color: {MUTED}; font-size: 1.15rem; line-height: 1.5; max-width: 54rem; margin: 0.1rem 0 1.4rem; }}
 .sb-cite {{ background: #fff5f8; border: 1px solid #f7cdda; border-left: 4px solid {PINK}; border-radius: 14px;
@@ -107,7 +111,7 @@ plt.rcParams.update({"font.family": "sans-serif", "font.size": 9.5, "axes.edgeco
                      "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED, "axes.grid": True,
                      "grid.color": "#efeff4", "grid.linewidth": 0.8, "axes.spines.top": False,
                      "axes.spines.right": False, "legend.frameon": False, "figure.dpi": 140})
-PALETTE = [ACCENT, "#ff9f0a", "#30b0c7", "#af52de", "#34c759", "#ff375f"]
+PALETTE = [ACCENT, ORANGE, PINK, VIOLET, MUTED, "#2E8B57"]
 
 
 # ------------------------------------------------------------------ helpers
@@ -117,7 +121,7 @@ def header(title, lead=None, eyebrow=None):
     st.title(title)
     if lead:
         st.markdown(f"<div class='sb-lead'>{lead}</div>", unsafe_allow_html=True)
-    st.markdown("<div class='sb-byline'>By <b>Alessio Pappa</b></div>",
+    st.markdown("<div class='sb-byline'>By <b>Alessio Pappa</b></div><div class='sb-rule'></div>",
                 unsafe_allow_html=True)
 
 
