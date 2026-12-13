@@ -40,7 +40,7 @@ import importlib  # noqa: E402
 dg = importlib.reload(dg)
 
 st.set_page_config(page_title="Spellbook toolbox", page_icon="📖", layout="wide",
-                   initial_sidebar_state="expanded")
+                   initial_sidebar_state="auto")
 
 # ------------------------------------------------------------------ look and feel
 # Design lab: colours of the author's graphic charter (ink, slate, indigo, orange, rose, violet)
@@ -48,68 +48,102 @@ INK, MUTED, LINE, ACCENT, PINK = "#1C1B3A", "#5B6B7C", "#D4D2DE", "#3236A6", "#C
 ORANGE, VIOLET = "#F08A3C", "#9A4CC0"
 st.markdown(f"""
 <style>
-html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, select {{
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Source+Sans+3:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500&display=swap');
+:root {{ --ink: {INK}; --slate: {MUTED}; --hair: {LINE}; --indigo: {ACCENT}; --orange: {ORANGE}; --rose: {PINK};
+  --paper: #FBFAFD; --mist: #F3F2F8; }}
+html, body, [class*="css"], .stMarkdown, .stText, button, input, textarea, select, label {{
+  font-family: "Source Sans 3", "Source Sans Pro", -apple-system, "Segoe UI", sans-serif !important;
   -webkit-font-smoothing: antialiased; }}
-code, pre {{ font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace !important; }}
-.block-container {{ max-width: 1120px; padding-top: 2.6rem; padding-bottom: 5rem; }}
-h1 {{ font-weight: 700 !important; letter-spacing: -0.025em; font-size: 2.6rem !important; color: {INK}; }}
-h2 {{ font-weight: 650 !important; letter-spacing: -0.02em; color: {INK}; }}
-h3 {{ font-weight: 600 !important; letter-spacing: -0.01em; color: {INK}; font-size: 1.35rem !important; }}
-p, li {{ color: {INK}; line-height: 1.55; }}
-[data-testid="stSidebar"] {{ background: #f6f5f9; border-right: 1px solid {LINE}; }}
-.sb-rule {{ height: 3px; width: 8rem; border-radius: 3px; margin: -0.6rem 0 1.4rem;
-  background: linear-gradient(90deg, {ACCENT}, {ORANGE}); }}
+code, pre, [data-testid="stCode"] * {{ font-family: "Source Code Pro", ui-monospace, Menlo, monospace !important; }}
+.stApp {{ background: var(--paper); }}
+.block-container {{ max-width: 1080px; padding-top: 2.4rem; padding-bottom: 5rem; }}
+h1, h2, h3 {{ font-family: "Source Serif 4", Georgia, serif !important; color: var(--ink); }}
+h1 {{ font-weight: 600 !important; font-size: 2.55rem !important; letter-spacing: -0.01em; line-height: 1.12 !important; }}
+h2 {{ font-weight: 600 !important; font-size: 1.7rem !important; }}
+h3 {{ font-weight: 600 !important; font-size: 1.3rem !important; margin-top: 0.6rem; }}
+p, li {{ color: var(--ink); line-height: 1.55; font-size: 1rem; }}
+a {{ color: var(--indigo); }}
+:focus-visible {{ outline: 2px solid var(--orange) !important; outline-offset: 2px; }}
+[data-testid="stSidebar"] {{ background: var(--mist); border-right: 1px solid var(--hair); }}
+[data-testid="stSidebarNav"] [data-testid="stNavSectionHeader"], [data-testid="stSidebarNav"] header {{
+  font-family: "Source Serif 4", Georgia, serif !important; color: var(--slate) !important; font-size: 0.95rem !important; }}
+[data-testid="stSidebarNav"] a[aria-current="page"] {{ background: #fff !important; box-shadow: inset 3px 0 0 var(--orange); }}
 header[data-testid="stHeader"] {{ background: transparent; }}
 [data-testid="stDecoration"] {{ display: none; }}
 #MainMenu, footer {{ visibility: hidden; }}
-[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius: 18px !important; border-color: {LINE} !important;
-  box-shadow: 0 1px 2px rgba(0,0,0,.03), 0 8px 24px rgba(0,0,0,.035); }}
-.stButton > button, .stDownloadButton > button, .stLinkButton > a {{
-  border-radius: 980px !important; padding: 0.4rem 1.1rem !important; font-weight: 500 !important; }}
-.stButton > button[kind="primary"] {{ background: {ACCENT} !important; border-color: {ACCENT} !important; }}
-[data-testid="stMetric"] {{ background: #f6f5f9; border-radius: 16px; padding: 0.85rem 1.1rem; }}
-[data-testid="stMetricLabel"] p {{ color: {MUTED} !important; font-size: 0.82rem !important; font-weight: 500; }}
-[data-testid="stMetricValue"] {{ font-weight: 600; letter-spacing: -0.02em; font-size: 1.7rem !important; }}
-[data-baseweb="input"], [data-baseweb="select"] > div {{ border-radius: 12px !important; }}
-[data-testid="stExpander"] details {{ border-radius: 14px; border-color: {LINE}; }}
-[data-testid="stCode"] pre {{ border-radius: 12px; }}
-.stTabs [role="tablist"] {{ gap: 2px; background: #f0f0f3; border-radius: 12px; padding: 3px; width: fit-content;
-  border: none !important; box-shadow: none !important; }}
+[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius: 8px !important; border-color: var(--hair) !important;
+  background: #fff; box-shadow: none; }}
+.stButton > button, .stDownloadButton > button, .stLinkButton > a {{ border-radius: 6px !important;
+  padding: 0.38rem 1rem !important; font-weight: 600 !important; border-color: var(--hair) !important; }}
+.stButton > button[kind="primary"] {{ background: var(--indigo) !important; border-color: var(--indigo) !important; }}
+.stButton > button[kind="primary"]:hover {{ background: #262a86 !important; }}
+.stButton > button[kind="primary"] p, .stButton > button[kind="primary"] span {{ color: #fff !important; }}
+[data-testid="stMetric"] {{ background: transparent; border-top: 2px solid var(--ink); border-radius: 0;
+  padding: 0.55rem 0.1rem 0.4rem; }}
+[data-testid="stMetricLabel"] p {{ color: var(--slate) !important; font-size: 0.84rem !important; font-weight: 500; }}
+[data-testid="stMetricValue"] {{ font-family: "Source Serif 4", Georgia, serif !important; font-weight: 600;
+  font-size: 1.85rem !important; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }}
+[data-baseweb="input"], [data-baseweb="select"] > div {{ border-radius: 6px !important; }}
+[data-testid="stExpander"] details {{ border-radius: 8px; border-color: var(--hair); background: #fff; }}
+[data-testid="stCode"] pre {{ border-radius: 6px; background: var(--mist) !important; }}
+.stTabs [role="tablist"] {{ gap: 1.4rem; border-bottom: 1px solid var(--hair) !important; box-shadow: none !important; }}
 .stTabs [role="tablist"]::after, .stTabs [role="tablist"]::before {{ display: none !important; }}
-.stTabs [data-testid="stTab"] {{ border-radius: 9px; padding: 0.32rem 1rem; background: transparent; height: auto;
-  margin: 0 !important; }}
-.stTabs [data-testid="stTab"] p {{ color: {MUTED} !important; font-weight: 500; font-size: 0.9rem; }}
-.stTabs [data-testid="stTab"][aria-selected="true"] {{ background: #fff;
-  box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 1px rgba(0,0,0,.04); }}
-.stTabs [data-testid="stTab"][aria-selected="true"] p {{ color: {INK} !important; }}
+.stTabs [data-testid="stTab"] {{ background: transparent; padding: 0.4rem 0; height: auto; margin: 0 !important;
+  border-bottom: 2px solid transparent; }}
+.stTabs [data-testid="stTab"] p {{ color: var(--slate) !important; font-weight: 600; font-size: 0.95rem; }}
+.stTabs [data-testid="stTab"][aria-selected="true"] {{ border-bottom-color: var(--orange); }}
+.stTabs [data-testid="stTab"][aria-selected="true"] p {{ color: var(--ink) !important; }}
 .stTabs .react-aria-SelectionIndicator {{ display: none !important; }}
-.sb-eyebrow {{ color: {ORANGE}; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-  margin-bottom: -0.7rem; }}
-.sb-lead {{ color: {MUTED}; font-size: 1.15rem; line-height: 1.5; max-width: 54rem; margin: 0.1rem 0 1.4rem; }}
-.sb-cite {{ background: #fff5f8; border: 1px solid #f7cdda; border-left: 4px solid {PINK}; border-radius: 14px;
+.sb-eyebrow {{ color: var(--slate); font-size: 0.95rem; font-weight: 500; margin-bottom: -0.8rem; }}
+.sb-lead {{ color: var(--slate); font-size: 1.15rem; line-height: 1.5; max-width: 46rem; margin: 0.1rem 0 1rem; }}
+.sb-byline {{ color: var(--slate); font-size: 0.9rem; margin: -0.5rem 0 0.7rem; }}
+.sb-byline b {{ color: var(--ink); font-weight: 600; }}
+.sb-rule {{ height: 3px; width: 100%; max-width: 46rem; margin: 0 0 1.8rem;
+  background: linear-gradient(90deg, var(--indigo) 0%, var(--indigo) 30%, var(--rose) 48%, var(--orange) 60%, var(--orange) 100%); }}
+.sb-cite {{ background: #fff; border: 1px solid var(--hair); border-left: 3px solid var(--rose); border-radius: 6px;
   padding: 0.8rem 1.1rem 0.65rem; margin: 0.3rem 0 0.5rem; }}
-.sb-cite-title {{ color: {PINK}; font-weight: 650; font-size: 0.92rem; margin-bottom: 0.3rem; }}
-.sb-cite-row {{ font-size: 0.9rem; color: {INK}; padding: 0.16rem 0; display: flex; gap: 0.7rem;
-  align-items: baseline; }}
-.sb-cite-role {{ color: {MUTED}; font-size: 0.78rem; flex: 0 0 11.5rem; }}
+.sb-cite-title {{ font-family: "Source Serif 4", Georgia, serif; color: var(--rose); font-weight: 600;
+  font-size: 1.02rem; margin-bottom: 0.3rem; }}
+.sb-cite-row {{ font-size: 0.93rem; color: var(--ink); padding: 0.18rem 0; display: flex; gap: 0.8rem;
+  align-items: baseline; border-top: 1px solid #F0EFF5; }}
+.sb-cite-row:first-of-type {{ border-top: none; }}
+.sb-cite-role {{ color: var(--slate); font-size: 0.82rem; flex: 0 0 12rem; }}
 .sb-cite-ref {{ flex: 1 1 auto; }}
-.sb-cite-row a {{ color: {ACCENT}; text-decoration: none; font-weight: 500; }}
-.sb-tag {{ background: #ffe3ec; color: {PINK}; border-radius: 980px; padding: 0.04rem 0.55rem; font-size: 0.74rem;
+.sb-cite-row a {{ color: var(--indigo); text-decoration: none; font-weight: 600; white-space: nowrap; }}
+.sb-tag {{ background: #FBE9F2; color: var(--rose); border-radius: 4px; padding: 0.04rem 0.45rem; font-size: 0.78rem;
   font-weight: 600; white-space: nowrap; }}
-.sb-byline {{ color: #6e6e73; font-size: 0.88rem; margin: -0.9rem 0 1.5rem; }}
-.sb-byline b {{ color: #1d1d1f; font-weight: 600; }}
-.sb-card-title {{ font-weight: 650; font-size: 1.06rem; margin-bottom: 0.2rem; color: {INK}; }}
-.sb-card-text {{ color: {MUTED}; font-size: 0.92rem; min-height: 3.2rem; line-height: 1.45; }}
-.sb-about-t {{ font-size: 0.78rem; font-weight: 650; color: {MUTED}; text-transform: uppercase; letter-spacing: .06em;
-  margin-bottom: 0.25rem; }}
-.sb-about {{ font-size: 0.93rem; color: {INK}; line-height: 1.5; }}
+.sb-card-title {{ font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 1.12rem;
+  margin-bottom: 0.2rem; color: var(--ink); }}
+.sb-card-text {{ color: var(--slate); font-size: 0.95rem; line-height: 1.45; }}
+.sb-about-t {{ font-family: "Source Serif 4", Georgia, serif; font-size: 1rem; font-weight: 600; color: var(--ink);
+  margin-bottom: 0.2rem; }}
+.sb-about {{ font-size: 0.95rem; color: var(--ink); line-height: 1.5; }}
+/* home */
+.sb-hero {{ margin: 0.4rem 0 2.2rem; }}
+.sb-hero h1.sb-title {{ font-family: "Source Serif 4", Georgia, serif !important; font-size: 4.2rem !important;
+  font-weight: 600 !important; letter-spacing: -0.02em; line-height: 1 !important; margin: 0 0 0.5rem; padding: 0;
+  color: var(--ink); }}
+.sb-hero .sb-sub {{ font-family: "Source Serif 4", Georgia, serif; font-style: italic; font-size: 1.45rem;
+  color: var(--slate); margin-bottom: 1.1rem; }}
+.sb-front {{ width: 100%; height: auto; display: block; margin: 0.6rem 0 0.2rem; }}
+.sb-front-cap {{ position: relative; height: 1.4rem; color: var(--slate); font-size: 0.85rem; }}
+.sb-front-cap span {{ position: absolute; top: 0; white-space: nowrap; }}
+.sb-front-cap .c1 {{ left: 0; }} .sb-front-cap .c2 {{ left: 40.5%; transform: translateX(-50%); color: var(--rose); }}
+.sb-front-cap .c3 {{ right: 0; }}
+.sb-group {{ font-family: "Source Serif 4", Georgia, serif; font-size: 1.15rem; font-weight: 600; color: var(--slate);
+  padding-top: 0.55rem; }}
+.sb-hr {{ border-top: 1px solid var(--hair); margin: 0.2rem 0 0.4rem; }}
+.sb-tool-text {{ color: var(--slate); font-size: 0.95rem; line-height: 1.45; margin: -0.35rem 0 0.7rem 0.15rem; }}
+[data-testid="stPageLink"] a p {{ font-family: "Source Serif 4", Georgia, serif !important; font-weight: 600;
+  font-size: 1.08rem; color: var(--ink); }}
+@media (max-width: 640px) {{ .sb-hero h1.sb-title {{ font-size: 2.8rem !important; }} h1 {{ font-size: 2rem !important; }} }}
+@media (prefers-reduced-motion: reduce) {{ * {{ transition: none !important; animation: none !important; }} }}
 </style>
 """, unsafe_allow_html=True)
 
-plt.rcParams.update({"font.family": "sans-serif", "font.size": 9.5, "axes.edgecolor": "#c7c7cc",
+plt.rcParams.update({"font.family": "sans-serif", "font.size": 9.5, "axes.edgecolor": LINE,
                      "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED, "axes.grid": True,
-                     "grid.color": "#efeff4", "grid.linewidth": 0.8, "axes.spines.top": False,
+                     "grid.color": "#EFEEF4", "grid.linewidth": 0.8, "axes.spines.top": False,
                      "axes.spines.right": False, "legend.frameon": False, "figure.dpi": 140})
 PALETTE = [ACCENT, ORANGE, PINK, VIOLET, MUTED, "#2E8B57"]
 
@@ -117,7 +151,7 @@ PALETTE = [ACCENT, ORANGE, PINK, VIOLET, MUTED, "#2E8B57"]
 # ------------------------------------------------------------------ helpers
 def header(title, lead=None, eyebrow=None):
     if eyebrow:
-        st.markdown(f"<div class='sb-eyebrow'>{eyebrow}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='sb-eyebrow'>{html.escape(eyebrow.replace(' · ', ': '))}</div>", unsafe_allow_html=True)
     st.title(title)
     if lead:
         st.markdown(f"<div class='sb-lead'>{lead}</div>", unsafe_allow_html=True)
@@ -313,47 +347,82 @@ def fig_out(fig):
 
 
 # ------------------------------------------------------------------ pages
+def flame_front_svg():
+    """Temperature (indigo to orange) and heat release (rose) across a premixed flame front: the hero of the home."""
+    x = np.linspace(0, 1000, 161)
+    T = 104 - 84 * (1 + np.tanh((x - 430) / 48)) / 2
+    q = 104 - 62 * np.exp(-((x - 405) / 34) ** 2)
+    pT = "M" + " L".join(f"{a:.1f},{b:.1f}" for a, b in zip(x, T))
+    pq = "M0,104 L" + " L".join(f"{a:.1f},{b:.1f}" for a, b in zip(x, q)) + " L1000,104 Z"
+    return (f"<svg class='sb-front' viewBox='0 0 1000 112' preserveAspectRatio='none' role='img' "
+            f"aria-label='Temperature and heat release across a premixed flame front'>"
+            f"<defs><linearGradient id='sbT' x1='0' x2='1' y1='0' y2='0'>"
+            f"<stop offset='0' stop-color='{ACCENT}'/><stop offset='0.36' stop-color='{ACCENT}'/>"
+            f"<stop offset='0.46' stop-color='{PINK}'/><stop offset='0.56' stop-color='{ORANGE}'/>"
+            f"<stop offset='1' stop-color='{ORANGE}'/></linearGradient></defs>"
+            f"<path d='{pq}' fill='{PINK}' fill-opacity='0.12' stroke='none'/>"
+            f"<line x1='0' y1='104.5' x2='1000' y2='104.5' stroke='{LINE}' stroke-width='1'/>"
+            f"<path d='{pT}' fill='none' stroke='url(#sbT)' stroke-width='3.2' stroke-linecap='round' "
+            f"vector-effect='non-scaling-stroke'/></svg>"
+            "<div class='sb-front-cap'><span class='c1'>Fresh gas</span><span class='c2'>Heat release</span>"
+            "<span class='c3'>Burnt gas</span></div>")
+
+
+HOME_GROUPS = [
+    ("Combustors", [("T100 combustor", "Reactor network and 1D flame of the Turbec T100: temperatures, emissions "
+                     "and flashback risk in 40 s.", "t100"),
+                    ("MTT combustor", "Reactor network and 1D flame of the MTT EnerTwin (3 kWe): TIT, emissions, "
+                     "H₂ addition and EGR in 1 to 2 min.", "mtt")]),
+    ("Flames", [("1D flame", "Any fuel, any mechanism: flame speed, thickness, T_ad, ω̇_c,max and the TFLES inputs "
+                 "for your mesh.", "flame"),
+                ("TDI-Scope", "Will a lean H₂ flame become unstable? Ze, Pe, Le_eff, dispersion relation and the "
+                 "design of its DNS.", "tdiscope"),
+                ("Mechanism validation", "Which mechanism for H₂? Flame speeds and ignition delays against "
+                 "experiments.", "kinsch")]),
+    ("Simulations", [("Diagnostics", "Emissions, regime, flashback (Pa), I₀, and every post-processing function "
+                      "with its formula.", "diag"),
+                     ("Test cases", "YALES2 cases to start from: a 2D DNS of TDI and a 2D burner in LES with TFLES "
+                      "and AMR.", "cases")]),
+    ("Library", [("Quick reference", "Dimensionless numbers, relations, orders of magnitude and commands, "
+                  "searchable.", "reference"),
+                 ("Kinetic mechanisms", "23 mechanisms in Cantera format to download and inspect.", "schemes"),
+                 ("References", "The bibliography of the Spellbook by topic, searchable, in BibTeX.", "refs")]),
+]
+
+
 def page_home():
-    header("Spellbook toolbox", "How to become a wizard in numerical combustion. The interactive side of the "
-           "Spellbook: quick reference, kinetic mechanisms, and research tools you can run here or download.",
-           eyebrow="Numerical combustion")
-    c = st.columns(3, gap="medium")
-    cards = [("The book", "Quick reference, theory, simulation, gas turbines and toolbox, in one PDF.",
-              lambda: download_file(BOOK, "Download the PDF", mime="application/pdf", key="home_book")),
-             ("The repository", "Tools, mechanisms, data and templates, ready to use on your machine.",
-              lambda: st.link_button("Open on GitHub", REPO_URL, icon=":material/open_in_new:")),
-             ("Simulation log", "One line per run: set-up, CPU hours, cost in euros and CO₂.",
-              lambda: download_file(ROOT / "templates" / "simulation_log_template.xlsx", "Download (xlsx)",
-                                    key="home_xlsx"))]
-    for col, (t, txt, act) in zip(c, cards):
-        with col, st.container(border=True):
-            st.markdown(f"<div class='sb-card-title'>{t}</div><div class='sb-card-text'>{txt}</div>",
-                        unsafe_allow_html=True)
-            act()
-    st.write("")
-    st.subheader("Tools")
-    tools = [("T100 combustor", "Reactor network + 1D flame of the Turbec T100: temperatures, emissions and "
-              "flashback risk in 40 s.", "t100"),
-             ("MTT combustor", "Reactor network + 1D flame of the MTT EnerTwin (3 kWe): TIT, emissions, H₂ addition "
-              "and EGR in 1–2 min.", "mtt"),
-             ("TDI-Scope", "Lean H₂ flames: will they become unstable? Ze, Pe, Le_eff, dispersion relation, "
-              "DNS design.", "tdiscope"),
-             ("1D flame", "Any fuel, any mechanism: flame speed, thickness, T_ad, ω̇_c,max and the TFLES inputs for your mesh.", "flame"),
-             ("Diagnostics", "Emissions, regime, flashback (Pa), I₀, and the library of every post-processing "
-              "function with its formula.", "diag"),
-             ("Mechanism validation", "Which mechanism for H₂? Flame speeds and ignition delays against "
-              "experiments.", "kinsch"),
-             ("Test cases", "YALES2 cases to start from: 2D DNS of TDI and a 2D burner in LES with TFLES and AMR.",
-              "cases"),
-             ("Kinetic mechanisms", "23 mechanisms in Cantera format to download and inspect.", "schemes"),
-             ("References", "The bibliography of the Spellbook by topic, searchable, in BibTeX.", "refs")]
-    for i in range(0, len(tools), 3):
-        cols = st.columns(3, gap="medium")
-        for col, (t, txt, key) in zip(cols, tools[i:i + 3]):
-            with col, st.container(border=True):
-                st.markdown(f"<div class='sb-card-title'>{t}</div><div class='sb-card-text'>{txt}</div>",
-                            unsafe_allow_html=True)
-                st.page_link(PAGES[key], label="Open", icon=":material/arrow_forward:")
+    st.markdown("<div class='sb-hero'><h1 class='sb-title'>Spellbook</h1>"
+                "<div class='sb-sub'>How to become a wizard in numerical combustion</div>"
+                "<div class='sb-lead'>The interactive side of the book: run the research tools with your own "
+                "inputs, look up a number, download a mechanism or a test case.</div>"
+                "<div class='sb-byline'>By <b>Alessio Pappa</b></div>"
+                + flame_front_svg() + "</div>", unsafe_allow_html=True)
+    for g, items in HOME_GROUPS:
+        left, right = st.columns([1, 3.4], gap="large")
+        left.markdown(f"<div class='sb-group'>{g}</div>", unsafe_allow_html=True)
+        with right:
+            st.markdown("<div class='sb-hr'></div>", unsafe_allow_html=True)
+            for t, txt, key in items:
+                st.page_link(PAGES[key], label=t)
+                st.markdown(f"<div class='sb-tool-text'>{txt}</div>", unsafe_allow_html=True)
+    left, right = st.columns([1, 3.4], gap="large")
+    left.markdown("<div class='sb-group'>Take it with you</div>", unsafe_allow_html=True)
+    with right:
+        st.markdown("<div class='sb-hr'></div>", unsafe_allow_html=True)
+        c = st.columns(3)
+        with c[0]:
+            st.markdown("<div class='sb-card-title'>The book</div><div class='sb-card-text'>Quick reference, theory, "
+                        "simulation, gas turbines and tools, in one PDF.</div>", unsafe_allow_html=True)
+            download_file(BOOK, "Download the PDF", mime="application/pdf", key="home_book")
+        with c[1]:
+            st.markdown("<div class='sb-card-title'>The repository</div><div class='sb-card-text'>Tools, mechanisms, "
+                        "data and templates for your machine.</div>", unsafe_allow_html=True)
+            st.link_button("Open on GitHub", REPO_URL, icon=":material/open_in_new:")
+        with c[2]:
+            st.markdown("<div class='sb-card-title'>Simulation log</div><div class='sb-card-text'>One line per run: "
+                        "set-up, CPU hours, cost in euros and CO₂.</div>", unsafe_allow_html=True)
+            download_file(ROOT / "templates" / "simulation_log_template.xlsx", "Download the template",
+                          key="home_xlsx")
     st.write("")
     cite_box(["t100_4dx", "mtt_crn", "tdi_scope", "kinsch_validation", "amr", "modified_cycles", "case_tdi_dns"],
              "Using the Spellbook tools or methods in a publication? Please cite")
@@ -1606,5 +1675,5 @@ nav = st.navigation({"Spellbook": [PAGES["home"], PAGES["reference"], PAGES["sch
                                PAGES["cases"]]}, expanded=True)
 with st.sidebar:
     download_file(BOOK, "The book (PDF)", key="side_book", mime="application/pdf")
-    st.caption("Alessio Pappa · MIT licence")
+    st.caption("Alessio Pappa, MIT licence")
 nav.run()
