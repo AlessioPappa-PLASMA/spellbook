@@ -338,7 +338,7 @@ def page_home():
               "and EGR in 1–2 min.", "mtt"),
              ("TDI-Scope", "Lean H₂ flames: will they become unstable? Ze, Pe, Le_eff, dispersion relation, "
               "DNS design.", "tdiscope"),
-             ("1D flame", "Any fuel, any mechanism: flame speed, thickness, T_ad and profiles.", "flame"),
+             ("1D flame", "Any fuel, any mechanism: flame speed, thickness, T_ad, ω̇_c,max and the TFLES inputs for your mesh.", "flame"),
              ("Diagnostics", "Emissions, regime, flashback (Pa), I₀, and the library of every post-processing "
               "function with its formula.", "diag"),
              ("Mechanism validation", "Which mechanism for H₂? Flame speeds and ignition delays against "
