@@ -37,7 +37,9 @@
 
 **Why it is useful.** Tells you before running a DNS whether a lean H₂ flame will develop cellular instabilities, how strong and at which wavelength, and sizes the 2D DNS (domain, cells, turbulence forcing). Validated against Howarth & Aspden (2022) and Rieth et al. (2023).
 
-**What you get.** S_L, δ_L, σ, T_ad, Ze, Pe, Le_eff, Le_c, the dispersion relation ω(k), DNS domain and forcing design.
+**What you get.** S_L, δ_L, σ, T_ad, Ze (with the table and fit of the Ar-substituted flames behind it), Pe, Le_eff, Le_c, the dispersion relation ω(k), DNS domain and forcing design.
+
+**How Ze is computed.** 0–20 % of the N₂ is replaced by Ar at fixed φ and T_u (T_ad rises, chemistry unchanged), all flames are solved on the same grid, and $E_a/R = -2\,\mathrm{d}\ln(\rho_u S_L)/\mathrm{d}(1/T_{ad})$, $Ze = (E_a/R)(T_{ad}-T_u)/T_{ad}^2$. REF: Ze = 10.12, residual 3.6e-4. Details in the [tool README](https://github.com/AlessioPappa-PLASMA/spellbook/tree/main/tools/tdi_scope#how-the-zeldovich-number-is-computed).
 
 ### 1D flame (toolbox app)
 **What it does.** Solves a freely propagating 1D premixed flame with Cantera for any fuel blend (H₂, CH₄, NH₃, C₃H₈, CO) and any mechanism of the Spellbook.

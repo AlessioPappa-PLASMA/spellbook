@@ -258,7 +258,8 @@ TOOL_INFO = {
         why="Tells you before running a DNS whether a lean H₂ flame will develop cellular instabilities, how strong "
             "and at which wavelength, and sizes the 2D DNS (domain, cells, turbulence forcing). Validated against "
             "Howarth & Aspden (2022) and Rieth et al. (2023).",
-        out="S_L, δ_L, σ, T_ad, Ze, Pe, Le_eff, Le_c, the dispersion relation ω(k), DNS domain and forcing design."),
+        out="S_L, δ_L, σ, T_ad, Ze (with the table and fit of the Ar-substituted flames behind it), Pe, Le_eff, Le_c, "
+            "the dispersion relation ω(k), DNS domain and forcing design."),
     "flame": dict(
         what="Solves a freely propagating 1D premixed flame with Cantera for any fuel blend (H₂, CH₄, NH₃, C₃H₈, CO) "
              "and any mechanism of the Spellbook.",
@@ -848,6 +849,7 @@ def run_tdi_scope(Tu, p_bar, phi, mech, transport, soret, accurate, xnh3=0.0):
     dns = ft.dns_setup(R)
     forc = ft.forcing_design(R, dns["Lx_m"])
     clean = {kk: v for kk, v in R.items() if not isinstance(v, (list, dict))}
+    clean["ze_rows"] = [dict(r) for r in R.get("ze_rows", [])]
     return clean, disp, k.tolist(), om.tolist(), dns, forc
 
 
@@ -921,6 +923,50 @@ def page_tdiscope():
         st.info(f"Le_eff ≥ Le_c: the model predicts a cut-off; most unstable wavelength λ_m ≈ {lm:.0f} δ_L"
                 + ("." if disp.get("valid", True) else ", outside its validity (λ < 2π δ_L): a linear DNS is needed."),
                 icon=":material/insights:")
+    ze_rows = R.get("ze_rows") or []
+    if ze_rows:
+        with st.expander("Zeldovich number: the flames behind it", icon=":material/function:"):
+            st.markdown(
+                "Ze is not read from the mechanism: it comes from **a family of 1D flames**. Part of the N₂ of the "
+                "oxidiser is replaced by Ar at fixed φ and T_u. Ar has a lower c_p than N₂, so T_ad rises while the "
+                "chemistry stays the same. All flames are solved on the **same grid level**, then a straight line "
+                "is fitted through ln(ρ_u S_L) against 1/T_ad (large activation energy asymptotics, "
+                "ρ_u S_L ∝ exp(−E_a / 2RT_ad)):")
+            st.latex(r"\frac{E_a}{R} = -2\,\frac{d \ln(\rho_u S_L)}{d(1/T_{ad})}, \qquad "
+                     r"Ze = \frac{E_a}{R}\,\frac{T_{ad}-T_u}{T_{ad}^2}")
+            copy_box(r"E_a/R = -2 \, d\ln(\rho_u S_L)/d(1/T_{ad}), \quad Ze = (E_a/R)(T_{ad}-T_u)/T_{ad}^2", "latex")
+            df = pd.DataFrame([{"Ar replacing N₂ [%]": r["dilution_pct"], "T_ad [K]": round(r["Tad"], 1),
+                                "S_L [cm/s]": round(r["SL_cm_s"], 3), "ln(ρ_u S_L) [-]": round(r["ln_rho_SL"], 5),
+                                "1/T_ad [1/K]": f"{r['inv_Tad']:.6e}", "grid points": r["npts"]} for r in ze_rows])
+            a, b = st.columns([3, 2], gap="large")
+            with a:
+                x = np.array([r["inv_Tad"] for r in ze_rows]) * 1e4
+                y = np.array([r["ln_rho_SL"] for r in ze_rows])
+                sl, ic = np.polyfit(x, y, 1)
+                fig, ax = plt.subplots(figsize=(5.0, 3.0))
+                xx = np.linspace(x.min(), x.max(), 20)
+                ax.plot(xx, sl * xx + ic, color=INK, lw=1, ls="--", label="linear fit")
+                ax.plot(x, y, "o", color=ACCENT, ms=6, label="1D flames")
+                for xi, yi, r in zip(x, y, ze_rows):
+                    ax.annotate(f"{r['dilution_pct']:.0f} % Ar", (xi, yi), textcoords="offset points",
+                                xytext=(6, 4), fontsize=7, color=MUTED)
+                ax.set_xlabel("10⁴ / T_ad [1/K]")
+                ax.set_ylabel("ln(ρ_u S_L) [-]")
+                ax.legend(frameon=False, fontsize=8)
+                fig_out(fig)
+            with b:
+                st.metric("E_a/R [K]", f"{R['EoverR']:.0f}")
+                st.metric("Ze [-]", f"{R['Ze']:.3f}")
+                st.metric("max |residual| [-]", f"{R['Ze_resid']:.1e}",
+                          help="Distance of the worst flame to the straight line. Above ~1e-2 the flames are not "
+                               "converged on the same grid, or the dilution range is too wide.")
+            st.dataframe(df, hide_index=True, width="stretch")
+            st.caption(f"{len(ze_rows)} flames ({'Fast mode: 0, 10, 20 % Ar on a coarse grid' if len(ze_rows) < 5 else 'Converged mode: 0 to 20 % Ar every 5 %'}). "
+                       "Ze is evaluated at the T_ad of the undiluted flame. Fast mode can be ~6 % off: on REF "
+                       "(298 K, 1 bar, φ 0.5) the coarse grid gives Ze ≈ 10.7, the converged grid 10.12. "
+                       "Alternative in the script: ZE_METHOD = 'N2' (N₂ content ±3 %).")
+            copy_box(df.to_csv(index=False) + f"E_a/R = {R['EoverR']:.1f} K, Ze = {R['Ze']:.4f}, "
+                     f"max residual = {R['Ze_resid']:.2e}\n", "text")
     a, b = st.columns([3, 2], gap="large")
     with a, st.container(border=True):
         fig, ax = plt.subplots(figsize=(5.6, 3.1))
