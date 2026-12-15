@@ -22,7 +22,20 @@ For each case (REF, HT, HP, GT, or any new one):
 ## What it does and why it is useful
 - **What it does.** Computes mesh-converged 1D lean H₂/air flames and derives every quantity that controls thermo-diffusive instabilities: Zeldovich number (argon substitution), Péclet number, effective and critical Lewis numbers, and the linear dispersion relation.
 - **Why it is useful.** Tells you before running a DNS whether a lean H₂ flame will develop cellular instabilities, how strong and at which wavelength, and sizes the 2D DNS (domain, cells, turbulence forcing). Validated against Howarth & Aspden (2022) and Rieth et al. (2023).
-- **What you get.** S_L, δ_L, σ, T_ad, Ze, Pe, Le_eff, Le_c, the dispersion relation ω(k), DNS domain and forcing design.
+- **What you get.** S_L, δ_L, σ, T_ad, Ze (with the table of the Ar-substituted flames), Pe, Le_eff, Le_c, the dispersion relation ω(k), DNS domain and forcing design.
+
+## How the Zeldovich number is computed
+Ze comes from a family of 1D flames, not from the mechanism file:
+1. converge the reference flame ($T_u$, $p$, $\phi$) and keep its $T_{ad}$;
+2. replace 0, 5, 10, 15, 20 % of the N₂ of the oxidiser by Ar (`ZE_AR_FRACTIONS`), same $\phi$ and $T_u$:
+   Ar has a lower $c_p$, so $T_{ad}$ rises (≈ +60 K at 20 %) with the same chemistry;
+3. solve all flames on the **same grid level** (no early stop);
+4. fit $\ln(\rho_u S_L)$ against $1/T_{ad}$: $E_a/R = -2\,\mathrm{d}\ln(\rho_u S_L)/\mathrm{d}(1/T_{ad})$,
+   $Ze = (E_a/R)(T_{ad}-T_u)/T_{ad}^2$ at the undiluted $T_{ad}$.
+
+The flames are written to `resultats_tdi_scope/ze_detail.csv`. REF (298 K, 1 atm, φ 0.5, Burke): $E_a/R$ = 20 317 K,
+Ze = 10.12, max residual 3.6e-4; on a coarse grid (3 stages) Ze ≈ 10.7, so always check the grid and the residual.
+Alternatives: `ZE_METHOD = 'N2'` (N₂ content ±3 %, `ZE_N2_DELTAS`) or `ZE_OVERRIDE` to impose a value.
 
 ## Run
 ```bash
